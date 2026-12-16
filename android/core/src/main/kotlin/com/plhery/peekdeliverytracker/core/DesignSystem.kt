@@ -169,53 +169,53 @@ data class AdaptiveColor(
 }
 
 object Brand {
-    /** Postal yellow, the same in every appearance. */
-    val accent = AdaptiveColor(RgbaColor.hex("#F3CF48"))
-    val accentBright = accent
-    val onAccent = AdaptiveColor(RgbaColor.hex("#20251E"))
-    val ink = color(light = "#20251E", dark = "#FAF6EB")
+    /** PAQT red, the same in every appearance. */
+    val accent = AdaptiveColor(RgbaColor.hex("#E53935"))
+    val accentBright = AdaptiveColor(RgbaColor.hex("#F04438"))
+    val onAccent = AdaptiveColor(RgbaColor.hex("#FFFFFF"))
+    val ink = color(light = "#171717", dark = "#F5F5F5")
 
     /**
      * The ink's quieter shade, as in the name's tagline: 4.5:1 or more on the page, the paper, the cream and the first
      * open's card (`ContrastTest`).
      */
-    val inkSoft = color(light = "#485242", dark = "#CEC6B6")
+    val inkSoft = color(light = "#454545", dark = "#D0D0D0")
 
     /**
      * Every quieter word's grey, in place of the system's secondary and placeholder greys, which read under 4.5:1 in
      * light: it reads at 4.5:1 or more on the page, the paper, the cream, a sheet's grounds, a notice and every carrier's
      * card (`ContrastTest`).
      */
-    val secondaryText = color(light = "#606065", dark = "#BCBCC2")
-    val cream = color(light = "#F0F0E9", dark = "#292620")
-    val paper = color(light = "#FFFFFF", dark = "#1F1C17")
+    val secondaryText = color(light = "#5F5F5F", dark = "#C4C4C4")
+    val cream = color(light = "#F2EEEE", dark = "#292424")
+    val paper = color(light = "#FFFFFF", dark = "#171515")
 
     /** The level above the paper: rows inside a sheet, menus, toasts (the web's `--raised`, the iPhone's `Brand.raised`). */
-    val raised = color(light = "#FFFFFF", dark = "#292620")
+    val raised = color(light = "#FFFFFF", dark = "#242020")
 
     val warning = color(light = "#963E19", dark = "#FFB184")
 
     /** The tray behind a swiped card. */
-    val warningSoft = color(light = "#FFDDC7", dark = "#341F14")
+    val warningSoft = color(light = "#FCE0DE", dark = "#3A1D1B")
 
-    /** Peek's soft yellow, under the ink: the calm notice while the server is down (the web's `--yellow-soft`). */
-    val yellowSoft = color(light = "#FFEBAB", dark = "#413410")
-    val background = color(light = "#F4F5F1", dark = "#13110E")
+    /** PAQT's soft red, under the ink: the calm notice while the server is down. */
+    val yellowSoft = color(light = "#FCE8E7", dark = "#3A2020")
+    val background = color(light = "#F7F5F5", dark = "#101010")
 
     // A sheet stands one step up from the page in dark: a ground of its own under raised rows, with its own controls
     // and lines (the web's `--sheet-*`, the iPhone's `Brand.sheet…`). In light each is the page's own colour. In dark
     // the ground is the web's #191612, and the controls and buttons its #36322C.
     /** A sheet's ground. */
-    val sheet = color(light = "#F4F5F1", dark = "#191612")
+    val sheet = color(light = "#F7F5F5", dark = "#191515")
 
     /** A control in a sheet, where the page has the cream. */
-    val sheetControl = color(light = "#F0F0E9", dark = "#36322C")
+    val sheetControl = color(light = "#F2EEEE", dark = "#302828")
 
     /** A sheet's round buttons and its copy button: the ink at 7 % in light, as on the page, and the control in dark. */
     val sheetButton = ink.opacity(0.07).let { AdaptiveColor(it.light, sheetControl.dark, it.lightHighContrast, sheetControl.darkHighContrast) }
 
     /** A sheet's lines in dark, solid. In light a sheet keeps the page's lines, the system's separator at their opacity. */
-    val sheetLine = color(light = "#4A463E", dark = "#4A463E")
+    val sheetLine = color(light = "#4A3B3B", dark = "#4A3B3B")
 
     /** A colour for each appearance; with increased contrast, a little further from the middle grey. */
     fun color(light: String, dark: String): AdaptiveColor {
