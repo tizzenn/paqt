@@ -83,7 +83,7 @@ class CarrierChangeTests {
             assertEquals(carrier, change.automaticCarrier)
             assertEquals(carrier, change.selectedCarrier)
             assertEquals("Detect automatically", change.carrierName(localizer))
-            assertEquals("Peek finds the carrier for you.", change.hint(localizer))
+            assertEquals("PAQT finds the carrier for you.", change.hint(localizer))
         }
         // An Amazon number is tracked through Amazon Shipping alone: no automatic detection.
         val amazon = start(parcel(CarrierId.Unknown, number = "FR9999999981"))
@@ -125,7 +125,7 @@ class CarrierChangeTests {
         assertEquals("UPS, from the number", ups.automaticDescription(localizer))
         val unknown = start(parcel(CarrierId.Dpd)).choosing(null)
         assertEquals(CarrierId.Unknown, unknown.selectedCarrier)
-        assertEquals("Peek finds the carrier for you.", unknown.automaticDescription(localizer))
+        assertEquals("PAQT finds the carrier for you.", unknown.automaticDescription(localizer))
         assertTrue(unknown.canSave)
     }
 
