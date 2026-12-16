@@ -19,6 +19,9 @@ import com.plhery.peekdeliverytracker.ui.deliveries.NoLabelScanner
  * UnifiedPush or the inbox ([PushRoute]), no rating prompt, no label scanner, no Play Integrity and no crash reports.
  */
 internal object Store {
+    /** This build sends no usage analytics to Umami. */
+    const val collectsAnalytics = false
+
     /** No crash reports: this build has no Sentry. */
     @Suppress("UNUSED_PARAMETER")
     fun reportCrashes(application: Application) = Unit
