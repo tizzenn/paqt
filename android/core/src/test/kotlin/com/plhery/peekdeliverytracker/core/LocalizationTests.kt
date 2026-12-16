@@ -157,7 +157,7 @@ class LocalizationTests {
         val variants = dictionaries.getValue("en").keys.filter { it.endsWith(".ipad") }
         assertTrue(variants.contains("native.follow.action.ipad"))
         val pad = Localizer(AppLanguage.En, variant = "ipad")
-        val phone = Localizer(AppLanguage.En)
+        val phone = Localizer(AppLanguage.En, variant = "iphone")
         for (language in AppLanguage.entries) {
             pad.language = language
             phone.language = language
@@ -187,7 +187,9 @@ class LocalizationTests {
             val messages = dictionaries.getValue(language.rawValue)
             for (variant in variants) {
                 val key = variant.dropLast(".android".length)
-                assertEquals("$language.$key", messages[variant], android.text(key))
+                val upstreamName = key.startsWith("inbox.") || key.startsWith("assistants.setup.") || key == "assistants.address"
+                val expected = messages[variant]?.let { if (upstreamName) it else it.replace("Peek", "PAQT") }
+                assertEquals("$language.$key", expected, android.text(key))
                 assertFalse("$language.$key", Regex("iPhon|iPad|Home Screen|Home-Bildschirm").containsMatchIn(android.text(key)))
             }
         }
