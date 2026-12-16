@@ -16,7 +16,7 @@
         <intent
             android:action="android.intent.action.VIEW"
             android:data="paqt://add"
-            android:targetClass="com.tizzenn.paqt.AddShortcutActivity"
+            android:targetClass="com.plhery.peekdeliverytracker.AddShortcutActivity"
             android:targetPackage="com.tizzenn.paqt">
             <extra
                 android:name="android.intent.extra.shortcut.ID"
