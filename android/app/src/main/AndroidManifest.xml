@@ -87,6 +87,20 @@
                 <data android:host="friend" />
                 <data android:host="add" />
             </intent-filter>
+            <!-- Backwards compatibility for parcel and invitation links shared by earlier Peek installations.
+                 The auth-callback host is deliberately excluded: it remains registered only on its legacy filter. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="peekdeliverytracker" />
+                <data android:host="parcel" />
+                <data android:host="parcels" />
+                <data android:host="friend" />
+                <data android:host="add" />
+                <data android:host="p" />
+                <data android:host="invite" />
+            </intent-filter>
             <!-- On the site, a link to a number, https://<the site>/track#<number> (or /track/#<number>), and on the
                  host it answered on before: an App Link, verified as the parcel links are (ParcelLinkActivity), which
                  opens Add filled with the number, as paqt://add does. It carries no key, so it comes to
