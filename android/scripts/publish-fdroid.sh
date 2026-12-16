@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Puts a version's APK, the Google-free fdroid build signed with Peek's upload key, in PAQT's F-Droid repository and on
+# Puts a version's APK, the Google-free fdroid build signed with PAQT's own release key, in PAQT's F-Droid repository and on
 # GitHub Releases, and tags the commit it was built from for F-Droid's own catalog. Play's own copy doesn't go there: Play
 # protects the copies it signs, and they refuse to open on a phone without the Play Store.
 #
@@ -23,9 +23,7 @@ app=com.tizzenn.paqt
 github=tizzenn/paqt
 # PAQT has its own release key; never reuse the upstream project's signing identity.
 upload=${PAQT_FDROID_UPLOAD_CERT_SHA256:?Set PAQT_FDROID_UPLOAD_CERT_SHA256 to PAQT release certificate SHA-256}
-# The APK installed from Google Play or from this repository before 1.1.19 (13) is signed by Google Play, so it has to go
-# before this one goes on.
-icon=${PAQT_FDROID_ICON:?Set PAQT_FDROID_ICON to the PAQT 512px PNG icon}
+# icon=${PAQT_FDROID_ICON:?Set PAQT_FDROID_ICON to the PAQT 512px PNG icon}
 [ -f "$icon" ] || { echo "PAQT F-Droid icon not found: $icon" >&2; exit 1; }
 
 certs=$("$tools/apksigner" verify --print-certs "$apk" 2>/dev/null) || certs=
