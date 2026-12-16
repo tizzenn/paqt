@@ -1,0 +1,27 @@
+Categories:
+  - Internet
+License: AGPL-3.0-only
+AuthorName: PAQT contributors
+WebSite: https://github.com/tizzenn/paqt
+SourceCode: https://github.com/tizzenn/paqt
+IssueTracker: https://github.com/tizzenn/paqt/issues
+Changelog: https://github.com/tizzenn/paqt/releases
+
+AntiFeatures:
+  NonFreeNet:
+    en-US: PAQT initially uses the original project's hosted API and authentication services. Parcel lookups rely on external carrier sites and services, and some flows may use Cloudflare Turnstile, Google sign-in, or Google Maps. The upstream Universal Parcel Scraper component is licensed for non-commercial use only; review its terms before operating a server.
+  Tracking:
+    en-US: This build currently includes the upstream Umami usage analytics. It can send screen and action events to the original project's analytics service; there is no user-facing opt-out in this build.
+
+Name: PAQT
+Summary: Track parcels from many carriers in one place
+Description: |-
+  PAQT is an Android parcel tracker based on the open-source project Peek.
+
+  Add a tracking number, carrier link, or shipping email and follow the parcel's progress, scans, and expected arrival. PAQT supports parcel lists, delivery notifications, parcel links, widgets, and optional accounts.
+
+  This F-Droid build is made without Google Play libraries. Notifications use UnifiedPush when a compatible distributor is installed; otherwise PAQT periodically checks for updates.
+
+  PAQT initially connects to the original hosted API and authentication services. The server infrastructure may change in a future release.
+
+  Based on Peek by Paul-Louis Hery: https://github.com/plhery/peek-delivery-tracker
