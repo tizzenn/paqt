@@ -264,7 +264,7 @@ enum class SwipeAction(val code: String) {
  */
 class Localizer(
     language: AppLanguage,
-    /** Where the copy names the device, a variant such as `ipad` replaces the key when it has one. */
+    /** Where the copy names the device: Android by default; `iphone` and `ipad` preserve the upstream iOS wording. */
     private val variant: String? = "android",
     /** The clock chosen in Settings, and whether the phone's runs to 24 hours, which Automatic follows. */
     clockPreference: ClockPreference = ClockPreference.Automatic,
