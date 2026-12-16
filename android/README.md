@@ -249,43 +249,21 @@ It waits for the device to finish starting, installs the release in place of any
 finds its window and fails unless it is still up 15 seconds later: what R8 removes shows only when the shrunk app
 runs. CI's "Release build opens" job does the same on each change, with a key and settings made up for the run.
 
-Once Google Play has a version, the same commit's `fdroid` build, signed with the upload key, goes to the F-Droid
-repository and GitHub Releases. Play's own copies don't: Play protects the copies it signs, and they refuse to open on a
-phone without the Play Store.
+PAQT's F-Droid build is a separate Android application (`com.tizzenn.paqt`) and must be signed with a PAQT-controlled key. It is not an update to Peek: both applications can be installed side by side.
+
+Build the APK from a clean checkout of the intended PAQT commit:
 
 ```sh
-./gradlew :app:assembleFdroidRelease -Ppeek.releaseXcconfig=fdroid/release.xcconfig -Ppeek.uploadProperties=<path>
-PEEK_FDROID_DIR=<path> scripts/publish-fdroid.sh app/build/outputs/apk/fdroid/release/app-fdroid-release.apk <commit> [notes.md]
+./gradlew :app:assembleFdroidRelease -Ppeek.releaseXcconfig=fdroid/release.xcconfig -Ppeek.uploadProperties=<path-to-paqt-upload.properties>
+PAQT_FDROID_DIR=<path> \
+PAQT_FDROID_UPLOAD_CERT_SHA256=<sha256-of-paqt-signing-certificate> \
+PAQT_FDROID_ICON=<path-to-paqt-512px-png> \
+scripts/publish-fdroid.sh app/build/outputs/apk/fdroid/release/app-fdroid-release.apk <commit> [notes.md]
 ```
 
-The script refuses an APK that the upload key alone did not sign, that carries Google's libraries (Firebase, Play
-services, ML Kit, Play Core) or Sentry, or that is older than the version the repository holds. It signs the repository's index
-with the repository's key, which stays outside the repository in `PEEK_FDROID_DIR` with fdroid's `config.yml`, puts the
-repository alone on the `fdroid` branch, which raw.githubusercontent.com serves, and attaches the APK to a release, marked Latest.
-Copies from Google Play, and the ones this
-repository and GitHub had up to 1.1.18 (12), are signed by Google Play, so they have to be uninstalled before this one
-goes on; the release notes and the repository's entry say so. The app's entry in the repository is
-[`fdroid/com.plhery.peekdeliverytracker.yml`](fdroid/com.plhery.peekdeliverytracker.yml), and
-[`fdroid/antiFeatures.yml`](fdroid/antiFeatures.yml) names its anti-features in the index, without which F-Droid shows
-none of them.
+The upload key, its properties, the F-Droid repository key and the PAQT icon are independent of the upstream project's assets and secrets. Never reuse Peek's signing key or its icon. The publishing script refuses an APK that is not signed with the configured PAQT certificate, contains Google Play libraries or Sentry, or is older than the version already in the repository. It publishes the APK and the F-Droid index to the `fdroid` branch and creates a GitHub Release in this repository.
 
-F-Droid's own catalog, which lists the app at https://f-droid.org/packages/com.plhery.peekdeliverytracker/, builds the `fdroid` flavor from source. Its recipe, in
-[fdroiddata](https://gitlab.com/fdroid/fdroiddata), finds each release's commit by the tag
-`android-source-<versionName>-<versionCode>`, which the script pushes over SSH, and builds it with
-`-Ppeek.releaseXcconfig=fdroid/release.xcconfig`: the release's public settings, the ones https://peektracker.com's
-own scripts carry. The build is reproducible: the catalog ships the APK on GitHub Releases, signed with the upload key
-(the recipe's `Binaries` and `AllowedAPKSigningKeys`), once its own build matches it byte for byte with the signature
-copied over. So an installation from the catalog and one from this repository update from each other, and the APK the
-script publishes has to be that build: a clean checkout of the commit, built with JDK 21 by the command above, which
-adds only the upload key's properties, or the catalog skips the release. The script puts it on GitHub before it pushes the source tag the
-catalog follows. The catalog's listing is in the repository's `fastlane/metadata/android/en-US`, where each release
-adds what is new in `changelogs/<versionCode>.txt`. The same build here:
-
-```sh
-./gradlew :app:assembleFdroidRelease -Ppeek.releaseXcconfig=fdroid/release.xcconfig
-```
-
-gives the APK, unsigned, in `app/build/outputs/apk/fdroid/release/`.
+The F-Droid metadata is in [`fdroid/com.tizzenn.paqt.yml`](fdroid/com.tizzenn.paqt.yml), with the anti-feature definitions in [`fdroid/antiFeatures.yml`](fdroid/antiFeatures.yml). The build currently uses the original project's hosted API and authentication services; its metadata discloses the non-free network dependency and upstream analytics. A PAQT release signing key and a PAQT-specific 512px PNG icon still need to be provisioned before the publishing script can be used.
 
 ## Macrobenchmarks and the baseline profile
 
