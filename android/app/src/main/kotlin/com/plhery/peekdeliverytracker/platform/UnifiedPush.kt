@@ -282,7 +282,7 @@ internal object PushRoute {
             try {
                 val key = PushInbox.vapidKey(BuildSettings.configuration, transport) ?: return@launch
                 UnifiedPush.saveDistributor(context, distributor)
-                UnifiedPush.register(context, messageForDistributor = "Peek", vapid = key)
+                UnifiedPush.register(context, messageForDistributor = "PAQT", vapid = key)
             } catch (_: Exception) {
                 // No key from the service, or a distributor that refused it: the inbox carries on, and the next ask tries again.
             } finally {
