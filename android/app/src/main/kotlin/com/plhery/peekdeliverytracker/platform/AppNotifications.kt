@@ -125,7 +125,7 @@ class AppNotifications(
         val quiet = friend && onScreen()
         val notification = NotificationCompat.Builder(context, if (friend) FRIENDS else PARCELS)
             .setSmallIcon(R.drawable.ic_notification)
-            .setColor(ContextCompat.getColor(context, R.color.mark_yellow))
+            .setColor(ContextCompat.getColor(context, R.color.mark_red))
             .setContentTitle(title.ifEmpty { null })
             .setContentText(body.ifEmpty { null })
             .setStyle(NotificationCompat.BigTextStyle().bigText(body))
@@ -162,7 +162,7 @@ class AppNotifications(
      */
     private fun friendsSummary(): Notification = NotificationCompat.Builder(context, FRIENDS)
         .setSmallIcon(R.drawable.ic_notification)
-        .setColor(ContextCompat.getColor(context, R.color.mark_yellow))
+        .setColor(ContextCompat.getColor(context, R.color.mark_red))
         .setContentTitle(manager.getNotificationChannel(FRIENDS)?.name)
         .setGroup(FRIENDS_GROUP)
         .setGroupSummary(true)
