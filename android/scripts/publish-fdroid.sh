@@ -23,7 +23,7 @@ app=com.tizzenn.paqt
 github=tizzenn/paqt
 # PAQT has its own release key; never reuse the upstream project's signing identity.
 upload=${PAQT_FDROID_UPLOAD_CERT_SHA256:?Set PAQT_FDROID_UPLOAD_CERT_SHA256 to PAQT release certificate SHA-256}
-# icon=${PAQT_FDROID_ICON:?Set PAQT_FDROID_ICON to the PAQT 512px PNG icon}
+icon=${PAQT_FDROID_ICON:?Set PAQT_FDROID_ICON to the PAQT 512px PNG icon}
 [ -f "$icon" ] || { echo "PAQT F-Droid icon not found: $icon" >&2; exit 1; }
 
 certs=$("$tools/apksigner" verify --print-certs "$apk" 2>/dev/null) || certs=
