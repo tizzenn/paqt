@@ -185,7 +185,7 @@
             android:noHistory="true"
             android:taskAffinity=""
             android:theme="@android:style/Theme.NoDisplay">
-            <!-- In the app's scheme: peekdeliverytracker://p/<id> and peekdeliverytracker://invite#<code>. -->
+            <!-- In PAQT's scheme: paqt://p/<id> and paqt://invite#<code>. -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
