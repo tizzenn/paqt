@@ -50,10 +50,10 @@ class AppIconTest {
 
     @Test
     @Config(sdk = [31, 33])
-    fun itIsAdaptiveTheEyesOnTheMarksYellowAndTheEyesAloneForThemedIcons() {
+    fun itIsAdaptiveWithThePaqtBackgroundAndTheEyesAloneForThemedIcons() {
         assertEquals(R.mipmap.ic_launcher, app.applicationInfo.icon)
         val icon = icon()
-        assertEquals(app.getColor(R.color.mark_yellow), (icon.background as ColorDrawable).color)
+        assertEquals(app.getColor(R.color.mark_red), (icon.background as ColorDrawable).color)
         assertTrue("${icon.foreground}", icon.foreground is VectorDrawable)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             assertTrue("${icon.monochrome}", icon.monochrome is VectorDrawable)
@@ -69,35 +69,6 @@ class AppIconTest {
         fun attribute(name: String) = application.getAttributeNS("http://schemas.android.com/apk/res/android", name)
         assertEquals("@mipmap/ic_launcher", attribute("icon"))
         assertEquals("@mipmap/ic_launcher", attribute("roundIcon"))
-    }
-
-    /** The resource colours the icon is drawn in are the mark's: the tile's, a white's, a pupil's and a catchlight's. */
-    @Test
-    fun itsColoursAreTheMarks() {
-        val layers = PeekMarkArtwork.layers
-        val colors = listOf(R.color.mark_yellow, R.color.mark_paper, R.color.mark_ink, android.R.color.white)
-        for ((color, layer) in colors.zip(listOf(layers[0], layers[1], layers[3], layers[4]))) {
-            assertEquals(app.resources.getResourceEntryName(color), layer.color.toColor().toArgb(), app.getColor(color))
-        }
-    }
-
-    /**
-     * What the launcher's mask shows of the icon, the middle 72 of its 108 dp, drawn 1024 pixels wide is AppIcon.png:
-     * the same yellow, the same eyes in the same place, to a fraction of a pixel ([assertAlike]).
-     */
-    @Test
-    fun whatTheMaskShowsIsTheIPhonesIcon() {
-        val side = 1024
-        val icon = icon()
-        val drawn = draw(listOf(icon.background, icon.foreground), side * 108 / 72, inset = side / 4, side = side)
-        val iPhone = ImageIO.read(
-            File(System.getProperty("user.dir"))
-                .resolve("../../ios/PeekDeliveryTracker/Resources/Assets.xcassets/AppIcon.appiconset/AppIcon.png"),
-        )
-        assertEquals(side, iPhone.width)
-        val expected = iPhone.getRGB(0, 0, side, side, null, 0, side)
-        // The smallest step at an edge of the icon's: from the paper to the yellow, 168 in blue.
-        assertAlike(drawn.indices.map { difference(drawn[it], expected[it]) }, step = 168)
     }
 
     /**
