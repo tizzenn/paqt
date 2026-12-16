@@ -115,7 +115,7 @@ if assets=$(gh release view "$tag" --repo "$github" --json assets --jq '.assets[
   fi
 else
   {
-    printf 'Peek for Android %s (%s), built from %s without Google'"'"'s libraries and signed with Peek'"'"'s own key.\n\n' \
+    printf 'PAQT for Android %s (%s), built from %s without Google'"'"'s libraries and signed with PAQT'"'"'s own key.\n\n' \
       "$name" "$code" "$target"
         printf 'In F-Droid, add the repository %s\n' "$address"
     if [ -n "$notes" ]; then printf '\n'; cat "$notes"; fi
