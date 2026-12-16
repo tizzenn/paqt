@@ -115,7 +115,7 @@ android {
     compileSdkMinor = 1
 
     defaultConfig {
-        applicationId = "com.plhery.peekdeliverytracker"
+        applicationId = "com.tizzenn.paqt"
         minSdk = 31
         targetSdk = 37
         versionCode = 39
