@@ -1757,7 +1757,7 @@ class ParcelLogicTests {
         assertNull(script.copy(writtenAheadBy = null).writtenAheadStep)
     }
 
-    // As src/components/ParcelDetail.writtenAhead.test.tsx: Peek stopped checking once it did, on the page under the plan
+    // As src/components/ParcelDetail.writtenAhead.test.tsx: PAQT stopped checking once it did, on the page under the plan
     // and on the card's flag.
     @Test
     fun peekSaysItStoppedCheckingUnderTheCarriersPlanOnceItDid() {
@@ -1774,8 +1774,8 @@ class ParcelLogicTests {
             )
         assertTrue(stopped.checksStopped)
         assertEquals("Yusuda’s plan: Delivered on 10 Nov. Written when the order was made, not a scan.", english.writtenAheadText(stopped, now))
-        assertEquals("Peek stopped checking: this carrier adds no real scans.", english.checksStoppedText(stopped))
-        assertEquals("Carrier’s plan: Delivered 10 Nov · Peek stopped checking", ParcelAttention.Stalled.label(stopped, english, now))
+        assertEquals("PAQT stopped checking: this carrier adds no real scans.", english.checksStoppedText(stopped))
+        assertEquals("Carrier’s plan: Delivered 10 Nov · PAQT stopped checking", ParcelAttention.Stalled.label(stopped, english, now))
         // Still checked on its own: no such line, and the flag says the plan is no scan.
         val checked = stopped.copy(checksStoppedAt = null)
         assertFalse(checked.checksStopped)
@@ -1788,7 +1788,7 @@ class ParcelLogicTests {
             trackingEvents = listOf(event(id, TrackingStage.Registered, "2025-10-01T09:00:00Z")),
             writtenAheadEvents = listOf(PlannedTrackingEvent(description = "Delivered", stage = TrackingStage.Delivered, occurredAt = "2025-11-02T09:00:00Z")),
         )
-        assertEquals("Carrier’s plan: Delivered 2 Nov 2025 · Peek stopped checking", english.writtenAheadFlagText(lastYear, now))
+        assertEquals("Carrier’s plan: Delivered 2 Nov 2025 · PAQT stopped checking", english.writtenAheadFlagText(lastYear, now))
     }
 
     /** The written step's line counts apart from the pre-written timeline's, each once a day for each parcel. */
