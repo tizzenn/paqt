@@ -5,14 +5,14 @@ scripts=$(cd "$(dirname "$0")" && pwd)
 fixture=$(mktemp -d)
 trap 'rm -rf "$fixture"' EXIT
 export TMPDIR="$fixture" PAQT_FDROID_DIR="$fixture/index" ANDROID_HOME="$fixture/sdk"
-export PAQT_FDROID_UPLOAD_CERT_SHA256="f433cbf03c68766d1e6b321d1020e8fee51f75780b56c0393ff7420f93103f73"
+export PAQT_FDROID_UPLOAD_CERT_SHA256="0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
 export PAQT_FDROID_ICON="$fixture/paqt-icon.png"
 export calls="$fixture/calls" record="$fixture/record"
 mkdir -p "$ANDROID_HOME/build-tools/37" "$PAQT_FDROID_DIR/repo"
 touch "$fixture/demo.apk" "$PAQT_FDROID_ICON"
 cat > "$ANDROID_HOME/build-tools/37/apksigner" <<'TOOL'
 #!/bin/sh
-echo 'Signer #1 certificate SHA-256 digest: f433cbf03c68766d1e6b321d1020e8fee51f75780b56c0393ff7420f93103f73'
+echo 'Signer #1 certificate SHA-256 digest: 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef'
 TOOL
 cat > "$ANDROID_HOME/build-tools/37/aapt2" <<'TOOL'
 #!/bin/sh
