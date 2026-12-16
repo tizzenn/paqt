@@ -5,4 +5,5 @@
     <!-- PAQT launcher identity: restrained red mark on a charcoal field. -->
     <color name="mark_red">#F04438</color>
     <color name="mark_ink">#151515</color>
+    <color name="mark_soft">#FCE8E7</color>
 </resources>
