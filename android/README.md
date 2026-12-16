@@ -263,7 +263,7 @@ scripts/publish-fdroid.sh app/build/outputs/apk/fdroid/release/app-fdroid-releas
 
 The upload key, its properties, the F-Droid repository key and the PAQT icon are independent of the upstream project's assets and secrets. Never reuse Peek's signing key or its icon. The publishing script refuses an APK that is not signed with the configured PAQT certificate, contains Google Play libraries or Sentry, or is older than the version already in the repository. It publishes the APK and the F-Droid index to the `fdroid` branch and creates a GitHub Release in this repository.
 
-The F-Droid metadata is in [`fdroid/com.tizzenn.paqt.yml`](fdroid/com.tizzenn.paqt.yml), with the anti-feature definitions in [`fdroid/antiFeatures.yml`](fdroid/antiFeatures.yml). The build currently uses the original project's hosted API and authentication services; its metadata discloses the non-free network dependency and upstream analytics. A PAQT release signing key and a PAQT-specific 512px PNG icon still need to be provisioned before the publishing script can be used.
+The F-Droid metadata is in [`fdroid/com.tizzenn.paqt.yml`](fdroid/com.tizzenn.paqt.yml), with the anti-feature definitions in [`fdroid/antiFeatures.yml`](fdroid/antiFeatures.yml). The build uses the original project's hosted API and authentication services, disclosed as a non-free network dependency. It does not send Umami usage analytics. A PAQT release signing key and a PAQT-specific 512px PNG icon still need to be provisioned before the publishing script can be used.
 
 ## Macrobenchmarks and the baseline profile
 
