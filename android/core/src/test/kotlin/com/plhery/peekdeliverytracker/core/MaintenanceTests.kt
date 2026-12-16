@@ -132,18 +132,18 @@ class MaintenanceTests {
         val readAt = now.minusSeconds(30 * 60)
         val back = now.plusSeconds(30 * 60)
         assertEquals(
-            "Peek is down for a few minutes of maintenance. Your parcels below are from 11:30.",
+            "PAQT is down for a few minutes of maintenance. Your parcels below are from 11:30.",
             localizer.maintenanceText(MaintenanceNotice.Unannounced, readAt = readAt, now = now),
         )
         assertEquals(
             "Scheduled maintenance, back around 12:30. Your parcels below are from 11:30.",
             localizer.maintenanceText(MaintenanceNotice(planned = true, backAround = back), readAt = readAt, now = now),
         )
-        assertEquals("Peek is down for a few minutes of maintenance.", localizer.maintenanceText(MaintenanceNotice.Unannounced, readAt = null, now = now))
+        assertEquals("PAQT is down for a few minutes of maintenance.", localizer.maintenanceText(MaintenanceNotice.Unannounced, readAt = null, now = now))
         assertEquals(
-            "Peek is down for a few minutes of maintenance. Your parcels below are from yesterday, 12:00.",
+            "PAQT is down for a few minutes of maintenance. Your parcels below are from yesterday, 12:00.",
             localizer.maintenanceText(MaintenanceNotice.Unannounced, readAt = now.minusSeconds(86_400), now = now),
         )
-        assertEquals("Peek is down for a few minutes of maintenance.", localizer.errorMessage(ServerDown()))
+        assertEquals("PAQT is down for a few minutes of maintenance.", localizer.errorMessage(ServerDown()))
     }
 }
