@@ -21,6 +21,20 @@ translations in `shared/demo-locales/`; the demo writes them in the app's langua
 Production mode needs Supabase and the server values in `.env.example`. Never expose a
 service-role key through a `NEXT_PUBLIC_` variable.
 
+## Development direction: upstream first
+
+PAQT is an independent fork, but shared engineering improvements should benefit both projects whenever possible. Before implementing a non-trivial change, classify it as shared, PAQT-specific, or upstream-incompatible.
+
+- **Shared improvements** (bugs, security, privacy, performance, generally useful features, database and API improvements): inspect Peek upstream and propose the change there first when appropriate. If accepted, bring it into PAQT through normal upstream synchronization rather than maintaining a duplicate implementation.
+- **PAQT-specific changes** (identity, branding, package/signing/distribution, PAQT infrastructure or deliberate product differences): implement them in this fork and isolate them so future upstream merges remain straightforward.
+- **Not accepted upstream**: retain a shared improvement in PAQT only when there is a clear reason; record the upstream discussion or explain why it was not proposed.
+
+Database/API changes must be especially conservative: use append-only, backwards-compatible migrations, add assertions and contract tests, and document rollout requirements. Never introduce a PAQT-specific schema or server change on infrastructure PAQT does not control without explicit authorization and a reviewed rollout plan.
+
+Every substantial pull request should state its classification, link any upstream issue/PR when available, explain why a shared change is not being proposed upstream, and describe compatibility and testing. Upstream syncs must remain reviewable pull requests; never auto-merge them.
+
+Read the full [upstream-first development policy](docs/UPSTREAM_POLICY.md) before making architectural, database, API, or synchronization changes.
+
 ## Before opening a pull request
 
 ```bash
