@@ -15,9 +15,9 @@
         android:shortcutShortLabel="@string/shortcut_add_parcel">
         <intent
             android:action="android.intent.action.VIEW"
-            android:data="peekdeliverytracker://add"
-            android:targetClass="com.plhery.peekdeliverytracker.AddShortcutActivity"
-            android:targetPackage="com.plhery.peekdeliverytracker">
+            android:data="paqt://add"
+            android:targetClass="com.tizzenn.paqt.AddShortcutActivity"
+            android:targetPackage="com.tizzenn.paqt">
             <extra
                 android:name="android.intent.extra.shortcut.ID"
                 android:value="add" />
