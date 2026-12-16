@@ -36,11 +36,7 @@ import org.robolectric.annotation.GraphicsMode
 import org.w3c.dom.Element
 import androidx.compose.ui.graphics.Canvas as ComposeCanvas
 
-/**
- * The app's icon (X-AD14), the iPhone's AppIcon.png: an adaptive icon, the mark's eyes on its yellow, the eyes as large
- * and in the same place under the launcher's mask as under iOS's, and the eyes alone for themed icons. The share sheet
- * shows it beside "Add to Peek" (ShareActivityTest).
- */
+/** PAQT launcher icon: a parcel mark on charcoal, with a monochrome version for themed icons. */
 @RunWith(AndroidJUnit4::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class AppIconTest {
@@ -50,10 +46,10 @@ class AppIconTest {
 
     @Test
     @Config(sdk = [31, 33])
-    fun itIsAdaptiveWithThePaqtBackgroundAndTheEyesAloneForThemedIcons() {
+    fun itIsAdaptiveWithTheCharcoalBackgroundAndThePaqtMarkForThemedIcons() {
         assertEquals(R.mipmap.ic_launcher, app.applicationInfo.icon)
         val icon = icon()
-        assertEquals(app.getColor(R.color.mark_red), (icon.background as ColorDrawable).color)
+        assertEquals(app.getColor(R.color.mark_ink), (icon.background as ColorDrawable).color)
         assertTrue("${icon.foreground}", icon.foreground is VectorDrawable)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             assertTrue("${icon.monochrome}", icon.monochrome is VectorDrawable)
@@ -71,11 +67,7 @@ class AppIconTest {
         assertEquals("@mipmap/ic_launcher", attribute("roundIcon"))
     }
 
-    /**
-     * Themed icons tint `PeekMarkArtwork.drawEyes`, the Mac menu bar's template image: the whites, the pupils cut out
-     * around their catchlights, in the foreground's place ([assertAlike], in opacity). The canvas drawn 768 pixels wide
-     * puts the frame's units on pixels, 128 in.
-     */
+    /** The themed icon uses PAQT's monochrome parcel mark, tinted by the launcher. */
     @Test
     @Config(sdk = [33])
     fun themedIconsTintTheEyesThePupilsCutOutAroundTheirCatchlights() {
