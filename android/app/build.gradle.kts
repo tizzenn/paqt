@@ -377,7 +377,8 @@ open class SystemStrings @Inject constructor(objects: ObjectFactory) : DefaultTa
             val folder = output.resolve(if (qualifier.isEmpty()) "values" else "values-$qualifier").apply { mkdirs() }
             val lines = strings.get().map { (name, key) ->
                 val text = values[key] ?: copy.getValue("en")[key] ?: throw GradleException("Localization.json has no $key")
-                "    <string name=\"$name\">${resourceText(text)}</string>"
+                // These Android system labels belong to PAQT, not to the shared upstream iOS/web dictionary.
+                "    <string name=\"$name\">${resourceText(text.replace("Peek", "PAQT"))}</string>"
             }
             folder.resolve("system_strings.xml").writeText(
                 "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<resources>\n${lines.joinToString("\n")}\n</resources>\n",
