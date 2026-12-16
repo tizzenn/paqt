@@ -8,6 +8,7 @@ import androidx.activity.compose.PredictiveBackHandler
 import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -703,6 +704,14 @@ private fun SettingsRootPage(
                             detail = LocalLocalizer.current.text("settings.version", mapOf("version" to source.version)), chevron = true,
                         )
                     }
+                    Text(
+                        "Based on Peek by Paul-Louis Hery",
+                        Modifier
+                            .clickable { uriHandler.openUri("https://github.com/plhery/peek-delivery-tracker") }
+                            .padding(horizontal = 16.dp, vertical = 12.dp),
+                        color = colors.secondaryText,
+                        style = type.subheadline.sfLines(),
+                    )
                 }
             }
         }
