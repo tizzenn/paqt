@@ -94,7 +94,7 @@ object SystemColors {
         RgbaColor(red / 255.0, green / 255.0, blue / 255.0, opacity)
 }
 
-/** The iPhone app's colours (DesignSystem.swift `Brand`) for one appearance, from :core's adaptive ones. */
+/** PAQT's Android brand colours (core `Brand`) for one appearance, from :core's adaptive ones. */
 @Immutable
 class PeekColors(val dark: Boolean, val highContrast: Boolean = false) {
     /** Any adaptive colour of :core's (a carrier's, the map's) in this appearance. */
