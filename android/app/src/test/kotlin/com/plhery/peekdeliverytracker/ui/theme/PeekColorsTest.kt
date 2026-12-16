@@ -20,14 +20,14 @@ class PeekColorsTest {
     fun theBrandIsPaqtInLightAndDark() {
         assertEquals(
             listOf(
-                "#E53935", "#E53935", "#FFFFFF", "#FFFFFF", "#454545", "#5F5F5F", "#F2EEEE", "#FFFFFF", "#FFFFFF", "#963E19",
+                "#E53935", "#F04438", "#FFFFFF", "#171717", "#454545", "#5F5F5F", "#F2EEEE", "#FFFFFF", "#FFFFFF", "#963E19",
                 "#FCE0DE", "#F7F5F5",
             ),
             tokens(PeekColors(dark = false)),
         )
         assertEquals(
             listOf(
-                "#E53935", "#E53935", "#FFFFFF", "#F5F5F5", "#D0D0D0", "#BCBCC2", "#292424", "#171515", "#292424", "#FFB184",
+                "#E53935", "#F04438", "#FFFFFF", "#F5F5F5", "#D0D0D0", "#C4C4C4", "#292424", "#171515", "#242020", "#FFB184",
                 "#3A1D1B", "#101010",
             ),
             tokens(PeekColors(dark = true)),
