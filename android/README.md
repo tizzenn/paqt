@@ -130,10 +130,10 @@ functions that read parcels answer that the demo holds none of the reader's. `--
 function gives:
 
 ```sh
-adb shell cmd app_function list-app-functions --package com.plhery.peekdeliverytracker
-adb shell "cmd app_function execute-app-function --package com.plhery.peekdeliverytracker \
+adb shell cmd app_function list-app-functions --package com.tizzenn.paqt
+adb shell "cmd app_function execute-app-function --package com.tizzenn.paqt \
   --function 'com.plhery.peekdeliverytracker.platform.PeekAppFunctions#listParcels' --parameters '{\"status\":\"all\"}'"
-adb shell "cmd app_function execute-app-function --package com.plhery.peekdeliverytracker \
+adb shell "cmd app_function execute-app-function --package com.tizzenn.paqt \
   --function 'com.plhery.peekdeliverytracker.platform.PeekAppFunctions#addParcel' \
   --parameters '{\"trackingNumber\":\"LX123456789CN\"}' \
   --pending-intent-path 'property/androidAppfunctionsReturnValue.property/screen'"
