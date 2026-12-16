@@ -137,7 +137,7 @@ class ShopWaitsTests {
                 via = "Example Shop via parcelLab",
                 title = "Wool coat",
                 state = "Example Shop named no parcel in 14 days",
-                detail = "Peek stopped checking. Add the tracking number when the shop sends it.",
+                detail = "PAQT stopped checking. Add the tracking number when the shop sends it.",
                 action = "Remove",
             ),
             expired.words(Localizer(AppLanguage.En), now),
