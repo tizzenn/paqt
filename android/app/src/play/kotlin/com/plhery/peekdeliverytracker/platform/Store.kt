@@ -18,6 +18,9 @@ import com.plhery.peekdeliverytracker.ui.deliveries.LabelScanner
  * reports. On a server that can't send Firebase's pushes, the notifications come F-Droid's way ([PushRoute]).
  */
 internal object Store {
+    /** Usage analytics are enabled in the Google Play build, as in the upstream app. */
+    const val collectsAnalytics = true
+
     /** Crash reports to Sentry, before anything else can crash ([CrashReports]). */
     fun reportCrashes(application: Application) = CrashReports.start(application)
 
