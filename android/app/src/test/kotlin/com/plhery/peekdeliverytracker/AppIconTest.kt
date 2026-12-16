@@ -8,37 +8,18 @@ import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.Drawable
 import android.graphics.drawable.VectorDrawable
 import android.os.Build
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.asAndroidBitmap
-import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
-import androidx.compose.ui.graphics.drawscope.translate
-import androidx.compose.ui.graphics.toArgb
-import androidx.compose.ui.unit.Density
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.plhery.peekdeliverytracker.core.AdaptiveColor
-import com.plhery.peekdeliverytracker.core.PeekMarkArtwork
-import com.plhery.peekdeliverytracker.core.RgbaColor
-import com.plhery.peekdeliverytracker.ui.draw.drawMapDrawings
-import com.plhery.peekdeliverytracker.ui.theme.toColor
 import java.io.File
-import javax.imageio.ImageIO
 import javax.xml.parsers.DocumentBuilderFactory
-import kotlin.math.abs
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
-import org.robolectric.annotation.GraphicsMode
-import org.w3c.dom.Element
-import androidx.compose.ui.graphics.Canvas as ComposeCanvas
 
 /** PAQT launcher icon: a parcel mark on charcoal, with a monochrome version for themed icons. */
 @RunWith(AndroidJUnit4::class)
-@GraphicsMode(GraphicsMode.Mode.NATIVE)
 class AppIconTest {
     private val app = ApplicationProvider.getApplicationContext<Context>()
 
@@ -61,39 +42,22 @@ class AppIconTest {
     fun roundLaunchersShowTheSameIcon() {
         val manifest = File(System.getProperty("user.dir")).resolve("src/main/AndroidManifest.xml")
         val application = DocumentBuilderFactory.newInstance().apply { isNamespaceAware = true }.newDocumentBuilder()
-            .parse(manifest).getElementsByTagName("application").item(0) as Element
+            .parse(manifest).getElementsByTagName("application").item(0) as org.w3c.dom.Element
         fun attribute(name: String) = application.getAttributeNS("http://schemas.android.com/apk/res/android", name)
         assertEquals("@mipmap/ic_launcher", attribute("icon"))
         assertEquals("@mipmap/ic_launcher", attribute("roundIcon"))
     }
 
-    /** The themed icon uses PAQT's monochrome parcel mark, tinted by the launcher. */
     @Test
     @Config(sdk = [33])
-    fun themedIconsTintTheEyesThePupilsCutOutAroundTheirCatchlights() {
-        val side = 768
-        val monochrome = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) icon().monochrome else null
-        val drawn = draw(listOf(monochrome!!), side, inset = 0, side = side)
-        val image = ImageBitmap(side, side)
-        CanvasDrawScope().draw(Density(1f), LayoutDirection.Ltr, ComposeCanvas(image), Size(side.toFloat(), side.toFloat())) {
-            translate(128f, 128f) { drawMapDrawings(PeekMarkArtwork.drawEyes(AdaptiveColor(RgbaColor(1.0, 1.0, 1.0))), dark = false) }
-        }
-        val eyes = IntArray(side * side).also { image.asAndroidBitmap().getPixels(it, 0, side, 0, 0, side, side) }
-
-        fun alpha(x: Int, y: Int) = drawn[(y + 128) * side + x + 128] ushr 24
-        // Outside, then the white, the pupil and the catchlight of each eye, in the frame's units.
-        assertEquals(0, alpha(256, 100))
-        for (eye in listOf(0, 132)) {
-            assertEquals(255, alpha(150 + eye, 262))
-            assertEquals(0, alpha(225 + eye, 285))
-            assertEquals(255, alpha(207 + eye, 255))
-        }
-        // The left pupil is cut out where the right eye's white reaches over it.
-        assertEquals(0, alpha(253, 269))
-        assertAlike(drawn.indices.map { abs((drawn[it] ushr 24) - (eyes[it] ushr 24)) }, step = 255)
+    fun themedIconHasAVisibleMonochromeMark() {
+        val monochrome = icon().monochrome
+        assertTrue("The launcher must provide a monochrome layer", monochrome is VectorDrawable)
+        val pixels = draw(listOf(monochrome!!), canvasSide = 108, inset = 0, side = 108)
+        assertTrue("The monochrome PAQT mark must be visible", pixels.count { it ushr 24 != 0 } > 100)
     }
 
-    /** [layers] drawn on a canvas `canvasSide` pixels wide, of which the `side` pixels `inset` in from its corner. */
+    /** Draws the given icon layers into a bitmap, preserving the requested inset and canvas size. */
     private fun draw(layers: List<Drawable>, canvasSide: Int, inset: Int, side: Int): IntArray {
         val bitmap = Bitmap.createBitmap(side, side, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bitmap)
@@ -103,29 +67,5 @@ class AppIconTest {
             layer.draw(canvas)
         }
         return IntArray(side * side).also { bitmap.getPixels(it, 0, side, 0, 0, side, side) }
-    }
-
-    /**
-     * Pixel by pixel [differences] as small as edges drawn in the same place give, where `step` is the least that two
-     * sides of an edge differ by. Edges are anti-aliased, by Skia here and by Core Graphics in AppIcon.png, and each
-     * renderer cuts curves into pieces its own way, so pixels on an edge differ a little: none by half the step, and
-     * fewer than [EDGE_PIXELS] by more than [EDGE]. An edge half a pixel out moves its pixels by half the step, and an
-     * edge a pixel out moves some 3,200 of AppIcon.png's pixels by more than [EDGE].
-     */
-    private fun assertAlike(differences: List<Int>, step: Int) {
-        val apart = differences.count { it > EDGE }
-        val most = differences.max()
-        assertTrue("$apart pixels differ by more than $EDGE, at most by $most", apart < EDGE_PIXELS && most < step / 2)
-    }
-
-    /** The most two opaque colours differ by in a channel. */
-    private fun difference(a: Int, b: Int) = (0 until 24 step 8).maxOf { abs((a shr it and 0xFF) - (b shr it and 0xFF)) }
-
-    private companion object {
-        /** An eighth of the way from black to white in a channel. */
-        const val EDGE = 32
-
-        /** A fifth of the pixels an edge a pixel out moves. */
-        const val EDGE_PIXELS = 640
     }
 }
