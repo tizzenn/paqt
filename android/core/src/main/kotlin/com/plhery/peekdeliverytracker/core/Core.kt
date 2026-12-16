@@ -395,6 +395,10 @@ class Localizer(
         val selectedKey = if (category != "other" && messages[canonical(pluralKey)] != null) pluralKey else variantKey
         var result = messages[canonical(selectedKey)] ?: dictionaries["en"]?.get(canonical(selectedKey)) ?: variantKey
         if (language.rawValue == "fr") result = frenchElided(result, variables)
+        // The shared dictionary also serves Peek's website and other platforms. Android's fork has its own public
+        // identity, but the original email-forwarding address and third-party connector instructions remain upstream.
+        val keepsUpstreamName = key.startsWith("inbox.") || key.startsWith("assistants.setup.") || key == "assistants.address"
+        if (!keepsUpstreamName) result = result.replace("Peek", "PAQT")
         for ((name, value) in variables) {
             result = result.replace("{{$name}}", description(value))
         }
