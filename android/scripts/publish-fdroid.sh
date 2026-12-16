@@ -21,11 +21,12 @@ android=$(cd "$(dirname "$0")/.." && pwd)
 tools=$(find "$sdk/build-tools" -mindepth 1 -maxdepth 1 | sort -V | tail -1)
 app=com.tizzenn.paqt
 github=tizzenn/paqt
-# The certificate of Peek's upload key, which signs the builds sent to Google Play too; Play re-signs its own copies.
+# PAQT has its own release key; never reuse the upstream project's signing identity.
 upload=${PAQT_FDROID_UPLOAD_CERT_SHA256:?Set PAQT_FDROID_UPLOAD_CERT_SHA256 to PAQT release certificate SHA-256}
 # The APK installed from Google Play or from this repository before 1.1.19 (13) is signed by Google Play, so it has to go
 # before this one goes on.
-uninstall="If you installed Peek 1.1.18 or earlier from GitHub or PAQT's F-Droid repository, or Peek from Google Play, uninstall it first: this copy is signed with a different key."
+icon=${PAQT_FDROID_ICON:?Set PAQT_FDROID_ICON to the PAQT 512px PNG icon}
+[ -f "$icon" ] || { echo "PAQT F-Droid icon not found: $icon" >&2; exit 1; }
 
 certs=$("$tools/apksigner" verify --print-certs "$apk" 2>/dev/null) || certs=
 digests=$(sed -n 's/.*certificate SHA-256 digest: //p' <<<"$certs" | sort -u)
@@ -74,7 +75,7 @@ if [ -n "$existing" ]; then
   fi
 fi
 
-# The index, signed with the repository's key. Peek's icon is the repository's and the app's.
+# The index, signed with the repository's key, uses PAQT's own icon.
 mkdir -p "$dir/metadata/$app/en-US" "$dir/older" "$dir/config"
 cp "$icon" "$dir/icon.png"
 cp "$icon" "$dir/metadata/$app/en-US/icon.png"
@@ -93,7 +94,7 @@ cp -R "$dir/repo" "$site/repo"
 printf '# PAQT for F-Droid\n\nAdd this repository in F-Droid: %s\n' "$address" > "$site/README.md"
 git -C "$site" init -q -b fdroid
 git -C "$site" add README.md repo ':!repo/status'
-git -C "$site" commit -q -m "Peek $name ($code)"
+git -C "$site" commit -q -m "PAQT $name ($code)"
 git -C "$site" -c credential.helper= -c 'credential.helper=!gh auth git-credential' \
   push -q --force "https://github.com/$github.git" fdroid:refs/heads/fdroid
 
@@ -102,7 +103,7 @@ git -C "$site" -c credential.helper= -c 'credential.helper=!gh auth git-credenti
 # already stays as it is.
 if [ -z "$existing" ]; then
   git -C "$release" add README.md
-  git -C "$release" commit -q -m "Peek for Android $name ($code)"
+  git -C "$release" commit -q -m "PAQT for Android $name ($code)"
   git -C "$release" -c credential.helper= -c 'credential.helper=!gh auth git-credential' \
     push -q "$remote" "HEAD:$ref"
 fi
@@ -119,7 +120,7 @@ else
         printf 'In F-Droid, add the repository %s\n' "$address"
     if [ -n "$notes" ]; then printf '\n'; cat "$notes"; fi
   } > "$site/notes.md"
-  gh release create "$tag" "$site/peek-$name-$code.apk" --repo "$github" --verify-tag --latest \
+  gh release create "$tag" "$site/paqt-$name-$code.apk" --repo "$github" --verify-tag --latest \
     --title "PAQT for Android $name ($code)" --notes-file "$site/notes.md"
 fi
 
