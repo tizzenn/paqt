@@ -8,12 +8,12 @@ link to that section. The contract fixtures, read only by debug previews, ship i
 
 ## F-Droid build
 
-PAQT has one Android build: the F-Droid variant. It contains no Google Play-specific SDKs or services. Notifications use
-UnifiedPush when a compatible distributor is installed; otherwise PAQT periodically checks its inbox. The app does not
+Paqt has one Android build: the F-Droid variant. It contains no Google Play-specific SDKs or services. Notifications use
+UnifiedPush when a compatible distributor is installed; otherwise Paqt periodically checks its inbox. The app does not
 send Umami usage analytics and does not include Firebase Cloud Messaging, Play Integrity, Play In-App Review, ML Kit's
 Google barcode model, Sentry crash reporting or Android App Functions.
 
-The release APK is signed with a PAQT-controlled key. F-Droid and GitHub releases use the same application ID
+The release APK is signed with a Paqt-controlled key. F-Droid and GitHub releases use the same application ID
 (`com.tizzenn.paqt`); the original Peek signing key is never used.
 
 ## App tests and screenshots
@@ -38,8 +38,8 @@ keeps the reports, and each differing screenshot's `_actual` and `_compare` imag
 
 ## Pushes
 
-Android notifications use the same two transports on PAQT's server and on any compatible alternative server
-(`platform/UnifiedPush.kt`). With a UnifiedPush distributor app on the phone (ntfy and the like), PAQT registers with
+Android notifications use the same two transports on Paqt's server and on any compatible alternative server
+(`platform/UnifiedPush.kt`). With a UnifiedPush distributor app on the phone (ntfy and the like), Paqt registers with
 it, signed with the server's VAPID key from `/api/push/config`, and the server sends Web Push messages to the endpoint
 it gives. Without one, the server keeps notifications in an inbox and a WorkManager job checks it about every 15
 minutes, whenever the phone is online; Doze and battery saver may space checks out. With notifications turned off on
@@ -53,7 +53,7 @@ on the phone and is cleaned up before a later registration.
 
 ## Another server
 
-PAQT can work with another server that runs compatible Peek code, as the iPhone app can: Settings › Account & data ›
+Paqt can work with another server that runs compatible Peek code, as the iPhone app can: Settings › Account & data ›
 Advanced › Server, or the server named under sign-in, asks the address for `/api/public/instance` and switches to it.
 The choice and the server's last answer stay in the app's preferences (`ServerSetting`). Each launch on another
 server checks it again and keeps the answer for the next launch. A server too old for the app says so. Switching
@@ -147,7 +147,7 @@ Its gallery picture shows invented parcels in the phone's language (`DeliveryWid
 
 ## Release APK
 
-Build the F-Droid release from a clean checkout of the intended PAQT commit:
+Build the F-Droid release from a clean checkout of the intended Paqt commit:
 
 ```sh
 ./gradlew :app:assembleFdroidRelease -Ppeek.releaseXcconfig=fdroid/release.xcconfig -Ppaqt.signingProperties=<path-to-paqt-signing.properties>
@@ -159,10 +159,10 @@ The signed APK is written to
 The release refuses to build without server settings (`SDT_USE_API = YES`, `SDT_SUPABASE_URL` and
 `SDT_SUPABASE_PUBLISHABLE_KEY`), so a fresh checkout cannot accidentally ship the demo.
 
-The publishing script checks the APK's PAQT signing certificate, absence of Google Play libraries and Sentry, and
+The publishing script checks the APK's Paqt signing certificate, absence of Google Play libraries and Sentry, and
 version ordering before publishing the APK and F-Droid index to the `fdroid` branch and creating a GitHub Release.
 The F-Droid metadata is in `fdroid/com.tizzenn.paqt.yml`, with anti-feature definitions in
-`fdroid/antiFeatures.yml`. PAQT's independent release key and PAQT-specific 512px PNG icon must be provisioned
+`fdroid/antiFeatures.yml`. Paqt's independent release key and Paqt-specific 512px PNG icon must be provisioned
 before publishing.
 
 ## Macrobenchmarks and the baseline profile
