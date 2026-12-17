@@ -485,6 +485,7 @@ dependencies {
     androidTestImplementation(libs.androidx.test.ext.junit)
     androidTestImplementation(platform(libs.compose.bom))
     androidTestImplementation(libs.compose.ui.test.junit4)
+    androidTestImplementation(libs.compose.ui.test.junit4.accessibility)
     // Compose's test rule idles through Espresso, whose own 3.5 no longer finds Android 17's input manager.
     androidTestImplementation(libs.espresso.core)
 }
