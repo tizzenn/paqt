@@ -54,7 +54,7 @@ val releaseRefusal: String = when {
 }
 
 /**
- * PAQT's release signing key, supplied outside the repository in a properties file named by
+ * Paqt's release signing key, supplied outside the repository in a properties file named by
  * -Ppaqt.signingProperties. It contains storeFile, storePassword, keyAlias and keyPassword.
  */
 class ReleaseKey(val storeFile: File, val storePassword: String, val keyAlias: String, val keyPassword: String)
@@ -139,7 +139,7 @@ android {
     }
 
     buildTypes {
-        // The F-Droid release: shrunk, signed with PAQT's independent release key, and connected to the configured server.
+        // The F-Droid release: shrunk, signed with Paqt's independent release key, and connected to the configured server.
         getByName("release") {
             isMinifyEnabled = true
             isShrinkResources = true
@@ -339,8 +339,8 @@ open class SystemStrings @Inject constructor(objects: ObjectFactory) : DefaultTa
             val folder = output.resolve(if (qualifier.isEmpty()) "values" else "values-$qualifier").apply { mkdirs() }
             val lines = strings.get().map { (name, key) ->
                 val text = values[key] ?: copy.getValue("en")[key] ?: throw GradleException("Localization.json has no $key")
-                // These Android system labels belong to PAQT, not to the shared upstream iOS/web dictionary.
-                "    <string name=\"$name\">${resourceText(text.replace("Peek", "PAQT"))}</string>"
+                // These Android system labels belong to Paqt, not to the shared upstream iOS/web dictionary.
+                "    <string name=\"$name\">${resourceText(text.replace("Peek", "Paqt"))}</string>"
             }
             folder.resolve("system_strings.xml").writeText(
                 "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<resources>\n${lines.joinToString("\n")}\n</resources>\n",
