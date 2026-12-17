@@ -241,6 +241,7 @@ val coreSharedResources by configurations.creating {
 }
 
 val sharedAssets = tasks.register<Sync>("sharedAssets") {
+    into(layout.buildDirectory.dir("generated/sharedAssets"))
     from(coreSharedResources) {
         exclude("peek/ContractFixtures.json")
     }
@@ -299,6 +300,7 @@ class CompactJson(input: Reader) : FilterReader(input) {
 
 // The contract fixtures feed only the debug previews (ParcelLinkStore.debugPreview), so only debug builds carry them.
 val debugSharedAssets = tasks.register<Sync>("debugSharedAssets") {
+    into(layout.buildDirectory.dir("generated/debugSharedAssets"))
     from(coreSharedResources) {
         include("peek/ContractFixtures.json")
     }
@@ -378,6 +380,7 @@ val systemStrings = tasks.register<SystemStrings>("systemStrings") {
 val widgetSample: Directory = rootProject.layout.projectDirectory.dir("../ios/DeliveryWidgetExtension/WidgetSample")
 
 val widgetSampleAssets = tasks.register<Sync>("widgetSampleAssets") {
+    into(layout.buildDirectory.dir("generated/widgetSampleAssets"))
     from(widgetSample) {
         into("WidgetSample")
     }
@@ -414,10 +417,10 @@ tasks.register("lintDebug") { dependsOn("lintFdroidDebug") }
 androidComponents {
     onVariants { variant ->
         variant.sources.res?.addGeneratedSourceDirectory(systemStrings) { it.outputDirectory }
-        variant.hostTests.values.forEach { it.sources.resources?.addGeneratedSourceDirectory(widgetSampleAssets) { task -> task.destinationDirectory } }
-        variant.sources.assets?.addGeneratedSourceDirectory(sharedAssets) { it.destinationDirectory }
+        variant.hostTests.values.forEach { it.sources.resources?.addGeneratedSourceDirectory(widgetSampleAssets) { layout.buildDirectory.dir("generated/widgetSampleAssets") } }
+        variant.sources.assets?.addGeneratedSourceDirectory(sharedAssets) { layout.buildDirectory.dir("generated/sharedAssets") }
         if (variant.buildType == "debug") {
-            variant.sources.assets?.addGeneratedSourceDirectory(debugSharedAssets) { it.destinationDirectory }
+            variant.sources.assets?.addGeneratedSourceDirectory(debugSharedAssets) { layout.buildDirectory.dir("generated/debugSharedAssets") }
         }
     }
 }
