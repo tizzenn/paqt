@@ -2,6 +2,7 @@ import java.io.FilterReader
 import java.io.Reader
 import java.net.URI
 import java.util.Properties
+import org.gradle.api.tasks.OutputDirectory
 
 plugins {
     alias(libs.plugins.android.application)
@@ -240,8 +241,14 @@ val coreSharedResources by configurations.creating {
     isCanBeResolved = true
 }
 
-val sharedAssets = tasks.register<Sync>("sharedAssets") {
-    into(layout.buildDirectory.dir("generated/sharedAssets"))
+abstract class GeneratedSync : Sync() {
+    @get:OutputDirectory
+    abstract val outputDirectory: DirectoryProperty
+}
+
+val sharedAssets = tasks.register<GeneratedSync>("sharedAssets") {
+    outputDirectory.set(layout.buildDirectory.dir("generated/sharedAssets"))
+    into(outputDirectory)
     from(coreSharedResources) {
         exclude("peek/ContractFixtures.json")
     }
@@ -299,8 +306,9 @@ class CompactJson(input: Reader) : FilterReader(input) {
 }
 
 // The contract fixtures feed only the debug previews (ParcelLinkStore.debugPreview), so only debug builds carry them.
-val debugSharedAssets = tasks.register<Sync>("debugSharedAssets") {
-    into(layout.buildDirectory.dir("generated/debugSharedAssets"))
+val debugSharedAssets = tasks.register<GeneratedSync>("debugSharedAssets") {
+    outputDirectory.set(layout.buildDirectory.dir("generated/debugSharedAssets"))
+    into(outputDirectory)
     from(coreSharedResources) {
         include("peek/ContractFixtures.json")
     }
@@ -379,8 +387,9 @@ val systemStrings = tasks.register<SystemStrings>("systemStrings") {
  */
 val widgetSample: Directory = rootProject.layout.projectDirectory.dir("../ios/DeliveryWidgetExtension/WidgetSample")
 
-val widgetSampleAssets = tasks.register<Sync>("widgetSampleAssets") {
-    into(layout.buildDirectory.dir("generated/widgetSampleAssets"))
+val widgetSampleAssets = tasks.register<GeneratedSync>("widgetSampleAssets") {
+    outputDirectory.set(layout.buildDirectory.dir("generated/widgetSampleAssets"))
+    into(outputDirectory)
     from(widgetSample) {
         into("WidgetSample")
     }
@@ -417,10 +426,10 @@ tasks.register("lintDebug") { dependsOn("lintFdroidDebug") }
 androidComponents {
     onVariants { variant ->
         variant.sources.res?.addGeneratedSourceDirectory(systemStrings) { it.outputDirectory }
-        variant.hostTests.values.forEach { it.sources.resources?.addGeneratedSourceDirectory(widgetSampleAssets) { objects.directoryProperty().apply { set(layout.buildDirectory.dir("generated/widgetSampleAssets")) } } }
-        variant.sources.assets?.addGeneratedSourceDirectory(sharedAssets) { objects.directoryProperty().apply { set(layout.buildDirectory.dir("generated/sharedAssets")) } }
+        variant.hostTests.values.forEach { it.sources.resources?.addGeneratedSourceDirectory(widgetSampleAssets) { it.outputDirectory } }
+        variant.sources.assets?.addGeneratedSourceDirectory(sharedAssets) { it.outputDirectory }
         if (variant.buildType == "debug") {
-            variant.sources.assets?.addGeneratedSourceDirectory(debugSharedAssets) { objects.directoryProperty().apply { set(layout.buildDirectory.dir("generated/debugSharedAssets")) } }
+            variant.sources.assets?.addGeneratedSourceDirectory(debugSharedAssets) { it.outputDirectory }
         }
     }
 }
