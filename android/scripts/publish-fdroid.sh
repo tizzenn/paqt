@@ -1,7 +1,6 @@
 #!/usr/bin/env bash
-# Puts a version's APK, the Google-free fdroid build signed with PAQT's own release key, in PAQT's F-Droid repository and on
-# GitHub Releases, and tags the commit it was built from for F-Droid's own catalog. Play's own copy doesn't go there: Play
-# protects the copies it signs, and they refuse to open on a phone without the Play Store.
+# Publishes the sole maintained Android build, signed with PAQT's own release key, in PAQT's F-Droid repository and on
+# GitHub Releases, and tags the commit it was built from for F-Droid's catalog.
 #
 #   scripts/publish-fdroid.sh <fdroid.apk> <commit> [notes.md]
 #

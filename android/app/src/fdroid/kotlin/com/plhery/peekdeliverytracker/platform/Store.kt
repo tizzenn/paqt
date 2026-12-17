@@ -15,8 +15,8 @@ import com.plhery.peekdeliverytracker.ui.deliveries.LabelScanner
 import com.plhery.peekdeliverytracker.ui.deliveries.NoLabelScanner
 
 /**
- * F-Droid's build, without Google's libraries, where Google Play's has Google's services (src/play): the pushes through
- * UnifiedPush or the inbox ([PushRoute]), no rating prompt, no label scanner, no Play Integrity and no crash reports.
+ * PAQT's only Android build: it ships without Google Play SDKs and uses UnifiedPush or the inbox ([PushRoute]) for notifications.
+ * It has no rating prompt, label scanner, Play Integrity or crash reporting.
  */
 internal object Store {
     /** This build sends no usage analytics to Umami. */
@@ -95,5 +95,5 @@ internal object Store {
 
     private const val FDROID = "org.fdroid.fdroid"
     private const val PLAY_STORE_PACKAGE = "com.android.vending"
-    private const val RELEASES = "https://github.com/plhery/peek-delivery-tracker/releases/latest"
+    private const val RELEASES = "https://github.com/tizzenn/paqt/releases/latest"
 }

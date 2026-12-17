@@ -1,6 +1,6 @@
 // The release's public settings, which F-Droid's build reads (-Ppeek.releaseXcconfig=fdroid/release.xcconfig): the
 // server, sign-in's switches, and the Supabase URL and publishable key that https://peektracker.com's own scripts carry.
-// Google Play's build has these and its Firebase keys in an xcconfig outside the repository (android/README.md).
+// No Android distribution other than F-Droid is maintained; these are the settings used for its release.
 SDT_USE_API = YES
 SDT_API_BASE_URL = https:/$()/peektracker.com
 SDT_SUPABASE_URL = https:/$()/auth.peektracker.com
