@@ -41,7 +41,7 @@ androidComponents {
         val tests = variant.androidTest?.sources ?: return@onVariants
         tests.kotlin?.addStaticSourceDirectory("../core/src/test/kotlin")
         tests.resources?.addStaticSourceDirectory("../core/src/test/resources")
-        tests.resources?.addGeneratedSourceDirectory(coreTestGoldens) { it.destinationDirectory }
+        tests.resources?.addGeneratedSourceDirectory(coreTestGoldens) { objects.directoryProperty().apply { set(layout.dir(coreTestGoldens.map { it.destinationDir })) } }
     }
 }
 
