@@ -417,10 +417,10 @@ tasks.register("lintDebug") { dependsOn("lintFdroidDebug") }
 androidComponents {
     onVariants { variant ->
         variant.sources.res?.addGeneratedSourceDirectory(systemStrings) { it.outputDirectory }
-        variant.hostTests.values.forEach { it.sources.resources?.addGeneratedSourceDirectory(widgetSampleAssets) { layout.buildDirectory.dir("generated/widgetSampleAssets") } }
-        variant.sources.assets?.addGeneratedSourceDirectory(sharedAssets) { layout.buildDirectory.dir("generated/sharedAssets") }
+        variant.hostTests.values.forEach { it.sources.resources?.addGeneratedSourceDirectory(widgetSampleAssets) { objects.directoryProperty().apply { set(layout.buildDirectory.dir("generated/widgetSampleAssets")) } } }
+        variant.sources.assets?.addGeneratedSourceDirectory(sharedAssets) { objects.directoryProperty().apply { set(layout.buildDirectory.dir("generated/sharedAssets")) } }
         if (variant.buildType == "debug") {
-            variant.sources.assets?.addGeneratedSourceDirectory(debugSharedAssets) { layout.buildDirectory.dir("generated/debugSharedAssets") }
+            variant.sources.assets?.addGeneratedSourceDirectory(debugSharedAssets) { objects.directoryProperty().apply { set(layout.buildDirectory.dir("generated/debugSharedAssets")) } }
         }
     }
 }
