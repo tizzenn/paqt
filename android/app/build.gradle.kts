@@ -28,8 +28,8 @@ val xcconfig: Map<String, String> = listOf("Shared.xcconfig", "Local.xcconfig")
 
 // A release's server settings, from the xcconfig the Gradle property `peek.releaseXcconfig` names. F-Droid's
 // fdroid/release.xcconfig is the repository default; a developer may supply another file outside the repository.
-// type's alone, over the iPhone build's. A fresh checkout has no Local.xcconfig, and a release built from it without
-// them would ship the demo.
+// They override the release build type's settings, over the iPhone build's. A fresh checkout has no Local.xcconfig,
+// and a release built from it without server settings would ship the demo.
 val releaseXcconfig: String? = providers.gradleProperty("peek.releaseXcconfig").orNull
 val releaseRead: Map<String, String>? = releaseXcconfig?.let { xcconfigSettings(it) }
 val releaseOverrides: Map<String, String> = releaseRead.orEmpty()
@@ -117,6 +117,10 @@ android {
         manifestPlaceholders["linkHostLegacy"] = xcconfig["SDT_ASSOCIATED_DOMAIN_LEGACY"].orEmpty().removePrefix("applinks:")
     }
 
+    flavorDimensions += "store"
+    productFlavors {
+        create("fdroid") { dimension = "store" }
+    }
 
     // No dependency report in an APK, which F-Droid cannot read and which would keep its build from matching ours.
     dependenciesInfo {
