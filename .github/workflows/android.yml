@@ -38,6 +38,14 @@ jobs:
 
   # The runner's Android SDK has the platform the app compiles against and the build tools AGP
   # uses; AGP would download either if an image lacked it.
+  symbols:
+    name: Android symbol table
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - run: sh android/tools/check-symbol-table.sh
+
   build:
     name: Core tests, lint and build
     needs: changes
