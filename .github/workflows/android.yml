@@ -143,14 +143,14 @@ jobs:
       - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6
         with:
           cache-provider: basic
-      - name: Make a throwaway upload key and release settings
+      - name: Make a throwaway PAQT release key and release settings
         run: |
           dir="$RUNNER_TEMP/release"
           mkdir -p "$dir"
           pass=$(openssl rand -hex 16)
-          keytool -genkeypair -keystore "$dir/upload.jks" -alias upload -keyalg RSA -keysize 2048 -validity 2 \
-            -storepass "$pass" -keypass "$pass" -dname "CN=Release smoke test"
-          printf 'storeFile=upload.jks\nstorePassword=%s\nkeyAlias=upload\nkeyPassword=%s\n' "$pass" "$pass" > "$dir/upload.properties"
+          keytool -genkeypair -keystore "$dir/release.jks" -alias release -keyalg RSA -keysize 2048 -validity 2 \
+            -storepass "$pass" -keypass "$pass" -dname "CN=PAQT release smoke test"
+          printf 'storeFile=release.jks\\nstorePassword=%s\\nkeyAlias=release\\nkeyPassword=%s\\n' "$pass" "$pass" > "$dir/signing.properties"
           cat > "$dir/release.xcconfig" <<'XCCONFIG'
           SDT_USE_API = YES
           SDT_API_BASE_URL = https:/$()/peek.invalid
@@ -159,12 +159,12 @@ jobs:
           SDT_GOOGLE_AUTH_ENABLED = NO
           XCCONFIG
       # Without Gradle and Kotlin daemons left from the build, their heaps grown by R8, to share the memory with the emulator.
-      - name: Build the release APK
+      - name: Build the F-Droid release APK
         working-directory: android
         run: >-
-          ./gradlew :app:assembleRelease --no-daemon
+          ./gradlew :app:assembleFdroidRelease --no-daemon
           -Pkotlin.compiler.execution.strategy=in-process
-          "-Ppeek.uploadProperties=$RUNNER_TEMP/release/upload.properties"
+          "-Ppaqt.signingProperties=$RUNNER_TEMP/release/signing.properties"
           "-Ppeek.releaseXcconfig=$RUNNER_TEMP/release/release.xcconfig"
       - name: Enable KVM
         run: |
@@ -184,7 +184,7 @@ jobs:
           disable-animations: true
           # SwiftShader through ANGLE: the older swiftshader_indirect, unmaintained, stops the emulator as the app draws.
           emulator-options: -no-window -gpu swangle_indirect -noaudio -no-boot-anim -no-snapshot
-          script: android/scripts/release-smoke.sh android/app/build/outputs/apk/release/app-release.apk
+          script: android/scripts/release-smoke.sh android/app/build/outputs/apk/fdroid/release/app-fdroid-release.apk
       - name: Show the memory and the end of the device's log
         if: failure()
         run: |
