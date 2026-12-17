@@ -679,7 +679,7 @@ private fun SettingsRootPage(
                         }
                         SettingsDivider()
                         // The site's landing, which the app itself never shows, inside the app as the iPhone's
-                        // SafariPage sheet ([SitePage]), and a mail to PAQT under the version it would be about.
+                        // SafariPage sheet ([SitePage]), and a mail to Paqt under the version it would be about.
                         SettingsButtonRow(
                             localized("app.homePage"), SETTINGS_HOME_PAGE, { SitePage.open(context, source.homePageUrl, uriHandler) },
                             value = hostOf(source.homePageUrl), chevron = true,
