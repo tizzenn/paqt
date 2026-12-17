@@ -69,7 +69,6 @@ import com.plhery.peekdeliverytracker.core.NotificationPreset
 import com.plhery.peekdeliverytracker.core.offeredSites
 import com.plhery.peekdeliverytracker.core.shopOwner
 import com.plhery.peekdeliverytracker.platform.CacheExportFiles
-import com.plhery.peekdeliverytracker.platform.PlayListing
 import com.plhery.peekdeliverytracker.platform.SitePage
 import com.plhery.peekdeliverytracker.ui.AccessibilityFocus
 import com.plhery.peekdeliverytracker.ui.LocalLocalizer
@@ -680,24 +679,12 @@ private fun SettingsRootPage(
                         }
                         SettingsDivider()
                         // The site's landing, which the app itself never shows, inside the app as the iPhone's
-                        // SafariPage sheet ([SitePage]), the store's page for a review once Peek is listed there
-                        // ([PlayListing]), and a mail to Peek under the version it would be about.
+                        // SafariPage sheet ([SitePage]), and a mail to PAQT under the version it would be about.
                         SettingsButtonRow(
                             localized("app.homePage"), SETTINGS_HOME_PAGE, { SitePage.open(context, source.homePageUrl, uriHandler) },
                             value = hostOf(source.homePageUrl), chevron = true,
                         )
                         SettingsDivider()
-                        if (PlayListing.listed) {
-                            SettingsButtonRow(
-                                localized("settings.rate"), SETTINGS_RATE,
-                                {
-                                    source.action("review-link-open")
-                                    PlayListing.open(context, uriHandler)
-                                },
-                                chevron = true,
-                            )
-                            SettingsDivider()
-                        }
                         SettingsButtonRow(
                             localized("settings.sendFeedback"), SETTINGS_FEEDBACK,
                             { uriHandler.openUri(AppConfiguration.feedbackUrl(source.version)) },
