@@ -150,7 +150,7 @@ jobs:
           pass=$(openssl rand -hex 16)
           keytool -genkeypair -keystore "$dir/release.jks" -alias release -keyalg RSA -keysize 2048 -validity 2 \
             -storepass "$pass" -keypass "$pass" -dname "CN=PAQT release smoke test"
-          printf 'storeFile=release.jks\\nstorePassword=%s\\nkeyAlias=release\\nkeyPassword=%s\\n' "$pass" "$pass" > "$dir/signing.properties"
+          printf 'storeFile=release.jks\nstorePassword=%s\nkeyAlias=release\nkeyPassword=%s\n' "$pass" "$pass" > "$dir/signing.properties"
           cat > "$dir/release.xcconfig" <<'XCCONFIG'
           SDT_USE_API = YES
           SDT_API_BASE_URL = https:/$()/peek.invalid
