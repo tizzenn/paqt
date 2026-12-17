@@ -94,44 +94,69 @@ object SystemColors {
         RgbaColor(red / 255.0, green / 255.0, blue / 255.0, opacity)
 }
 
-/** The iPhone app's colours (DesignSystem.swift `Brand`) for one appearance, from :core's adaptive ones. */
+/** PAQT's Android-only palette. The shared core Brand remains aligned with Peek/iOS. */
+private object PaqtBrand {
+    val accent = AdaptiveColor(RgbaColor.hex("#E53935"))
+    val accentBright = AdaptiveColor(RgbaColor.hex("#F04438"))
+    val onAccent = AdaptiveColor(RgbaColor.hex("#FFFFFF"))
+    val ink = color("#171717", "#F5F5F5")
+    val inkSoft = color("#454545", "#D0D0D0")
+    val secondaryText = color("#5F5F5F", "#C4C4C4")
+    val cream = color("#F2EEEE", "#292424")
+    val paper = color("#FFFFFF", "#171515")
+    val raised = color("#FFFFFF", "#242020")
+    val warning = color("#963E19", "#FFB184")
+    val warningSoft = color("#FCE0DE", "#3A1D1B")
+    val yellowSoft = color("#FCE8E7", "#3A2020")
+    val background = color("#F7F5F5", "#101010")
+    val sheet = color("#F7F5F5", "#191515")
+    val sheetControl = color("#F2EEEE", "#302828")
+    val sheetButton = ink.opacity(0.07).let {
+        AdaptiveColor(it.light, sheetControl.dark, it.lightHighContrast, sheetControl.darkHighContrast)
+    }
+    val sheetLine = color("#4A3B3B", "#4A3B3B")
+
+    private fun color(light: String, dark: String): AdaptiveColor = Brand.color(light, dark)
+}
+
+/** PAQT's Android brand colours (PAQT) for one appearance, from :core's adaptive ones. */
 @Immutable
 class PeekColors(val dark: Boolean, val highContrast: Boolean = false) {
     /** Any adaptive colour of :core's (a carrier's, the map's) in this appearance. */
     fun resolve(color: AdaptiveColor): Color = color.resolve(dark, highContrast).toColor()
 
-    val accent = resolve(Brand.accent)
-    val accentBright = resolve(Brand.accentBright)
-    val onAccent = resolve(Brand.onAccent)
-    val ink = resolve(Brand.ink)
-    val inkSoft = resolve(Brand.inkSoft)
+    val accent = resolve(PaqtBrand.accent)
+    val accentBright = resolve(PaqtBrand.accentBright)
+    val onAccent = resolve(PaqtBrand.onAccent)
+    val ink = resolve(PaqtBrand.ink)
+    val inkSoft = resolve(PaqtBrand.inkSoft)
 
     /**
      * [Brand.secondaryText]: every quieter word, symbol beside it and placeholder, at 4.5:1 or more where
      * [secondaryLabel] and [tertiaryLabel], translucent, fall short. Those stay for grounds, lines, spinners, chevrons
      * and what is turned off.
      */
-    val secondaryText = resolve(Brand.secondaryText)
-    val cream = resolve(Brand.cream)
-    val paper = resolve(Brand.paper)
-    val raised = resolve(Brand.raised)
-    val warning = resolve(Brand.warning)
-    val warningSoft = resolve(Brand.warningSoft)
+    val secondaryText = resolve(PaqtBrand.secondaryText)
+    val cream = resolve(PaqtBrand.cream)
+    val paper = resolve(PaqtBrand.paper)
+    val raised = resolve(PaqtBrand.raised)
+    val warning = resolve(PaqtBrand.warning)
+    val warningSoft = resolve(PaqtBrand.warningSoft)
 
     /** [Brand.yellowSoft]: the calm notice while the server is down for maintenance. */
-    val yellowSoft = resolve(Brand.yellowSoft)
-    val background = resolve(Brand.background)
+    val yellowSoft = resolve(PaqtBrand.yellowSoft)
+    val background = resolve(PaqtBrand.background)
 
     /** A sheet's ground ([Brand.sheet]): the page's in light. */
-    val sheet = resolve(Brand.sheet)
+    val sheet = resolve(PaqtBrand.sheet)
 
     /** A control in a sheet, where the page has the cream. */
-    val sheetControl = resolve(Brand.sheetControl)
+    val sheetControl = resolve(PaqtBrand.sheetControl)
 
     /** A sheet's round buttons and its copy button, where the page has the ink at 7 %. */
-    val sheetButton = resolve(Brand.sheetButton)
+    val sheetButton = resolve(PaqtBrand.sheetButton)
     val separator = resolve(SystemColors.separator)
-    private val solidSheetLine = resolve(Brand.sheetLine)
+    private val solidSheetLine = resolve(PaqtBrand.sheetLine)
 
     /** A line in a sheet: the separator at [opacity] in light, as on the page, and one solid line in dark. */
     fun sheetLine(opacity: Float): Color = if (dark) solidSheetLine else separator.copy(alpha = separator.alpha * opacity)

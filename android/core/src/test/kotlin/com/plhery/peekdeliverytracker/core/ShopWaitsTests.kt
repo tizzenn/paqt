@@ -120,7 +120,7 @@ class ShopWaitsTests {
                 via = "Example Shop via parcelLab",
                 title = "Wool coat",
                 state = "Waiting for Example Shop to ship",
-                detail = "Peek checks every few hours until Wed 11 Nov",
+                detail = "PAQT checks every few hours until Wed 11 Nov",
                 action = "Stop waiting",
             ),
             words,
@@ -137,7 +137,7 @@ class ShopWaitsTests {
                 via = "Example Shop via parcelLab",
                 title = "Wool coat",
                 state = "Example Shop named no parcel in 14 days",
-                detail = "Peek stopped checking. Add the tracking number when the shop sends it.",
+                detail = "PAQT stopped checking. Add the tracking number when the shop sends it.",
                 action = "Remove",
             ),
             expired.words(Localizer(AppLanguage.En), now),
@@ -185,7 +185,7 @@ class ShopWaitsTests {
         assertEquals(Instant.parse("2026-10-28T10:11:00Z"), DateParser.date(demo.createdAt))
         assertEquals(Instant.parse("2026-11-11T10:11:00Z"), DateParser.date(demo.expiresAt))
         assertNull(demo.expiredAt)
-        assertEquals("Peek checks every few hours until Wed 11 Nov", demo.words(Localizer(AppLanguage.En), now).detail)
+        assertEquals("PAQT checks every few hours until Wed 11 Nov", demo.words(Localizer(AppLanguage.En), now).detail)
         // The same wait at every launch, kept a day before now and asked about for 13 more days.
         assertEquals(demo.id, demoShopWait(now.plusSeconds(3600)).id)
     }

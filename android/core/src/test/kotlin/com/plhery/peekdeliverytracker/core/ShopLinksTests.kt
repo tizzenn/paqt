@@ -318,7 +318,7 @@ class ShopLinksTests {
         assertEquals(
             ShopLinkNotice(
                 "H&M hasn’t named a parcel on this page yet: it hasn’t shipped.",
-                "Peek checks every few hours for 14 days and adds the parcel as soon as a carrier and tracking number appear.",
+                "PAQT checks every few hours for 14 days and adds the parcel as soon as a carrier and tracking number appear.",
                 calm = true,
             ),
             ShopLinkReading.Unresolved(unresolved()).notice(en, signedIn = true),
@@ -326,14 +326,14 @@ class ShopLinksTests {
         assertEquals(
             ShopLinkNotice(
                 "The shop hasn’t named a parcel on this page yet: it hasn’t shipped.",
-                "Sign in, and Peek waits for it: it checks every few hours for 14 days.",
+                "Sign in, and PAQT waits for it: it checks every few hours for 14 days.",
                 calm = true,
             ),
             ShopLinkReading.Unresolved(unresolved(shop = null)).notice(en, signedIn = false),
         )
         assertEquals("The shop hasn’t named a parcel on this page yet: it hasn’t shipped.", ShopLinkReading.Unresolved(unresolved(shop = "")).notice(en, signedIn = true)?.title)
         assertEquals(
-            ShopLinkNotice(null, "Peek can’t read this shop’s tracking page. Paste the tracking number from the shipping email.", calm = false),
+            ShopLinkNotice(null, "PAQT can’t read this shop’s tracking page. Paste the tracking number from the shipping email.", calm = false),
             ShopLinkReading.Unresolved(unresolved(waitable = false, reason = ShopLinkFailure.Unsupported)).notice(en, signedIn = true),
         )
         assertEquals(

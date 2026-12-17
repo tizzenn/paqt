@@ -268,7 +268,7 @@ class LauncherShortcutsTest {
         for (resource in listOf(R.drawable.ic_shortcut_add, R.drawable.ic_shortcut_next_delivery)) {
             val name = app.resources.getResourceEntryName(resource)
             val icon = app.getDrawable(resource) as AdaptiveIconDrawable
-            assertEquals(name, app.getColor(R.color.mark_yellow), (icon.background as ColorDrawable).color)
+            assertEquals(name, app.getColor(R.color.mark_red), (icon.background as ColorDrawable).color)
             assertTrue(name, icon.foreground is VectorDrawable)
             assertTrue(name, icon.monochrome is VectorDrawable)
             // Four pixels to the dp.

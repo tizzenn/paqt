@@ -6,7 +6,7 @@ name: Jobs no runner took
 # run that failed is no baseline (scripts/ci-changes.mjs).
 on:
   workflow_run:
-    workflows: [Android app, iPhone app]
+    workflows: [Android app]
     types: [completed]
     branches: [main]
 

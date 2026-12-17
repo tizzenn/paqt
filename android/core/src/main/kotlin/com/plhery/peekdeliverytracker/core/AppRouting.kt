@@ -6,6 +6,9 @@ import java.time.Instant
 import java.util.UUID
 import kotlin.random.Random
 
+const val APP_LINK_SCHEME = "paqt"
+const val LEGACY_APP_LINK_SCHEME = "peekdeliverytracker"
+
 // AppRouting.swift. A URL is its string, as `URL(string:)` reads it: one that reads as no URL opens nothing. Swift's
 // defaults, `AppConfiguration.current.apiBaseURL` and `.linkHosts`, are the app's to pass. The app hands in what
 // reaches it: an App Link's or the custom scheme's intent data, and a push message's data.
@@ -59,7 +62,7 @@ object FriendInvitationLink {
 
     private fun isInvitation(url: Url, baseUrl: String, linkHosts: List<String>): Boolean {
         if (url.user != null || url.password != null) return false
-        if (url.scheme?.lowercased() == OAuthFlow.callbackScheme) return url.host?.lowercased() == "invite" && url.path.isEmpty()
+        if (url.scheme?.lowercased() in setOf(APP_LINK_SCHEME, LEGACY_APP_LINK_SCHEME)) return url.host?.lowercased() == "invite" && url.path.isEmpty()
         return SiteLink.belongs(url, Url.parse(baseUrl), linkHosts) &&
             (url.path == "/invite" || url.path.hasCharacterPrefix("/i/"))
     }
@@ -301,7 +304,7 @@ class ParcelLinkRoute(
         operator fun invoke(url: String, baseUrl: String, linkHosts: List<String>): ParcelLinkRoute? {
             val link = Url.parse(url) ?: return null
             if (link.user != null || link.password != null) return null
-            val id = if (link.scheme?.lowercased() == OAuthFlow.callbackScheme) {
+            val id = if (link.scheme?.lowercased() in setOf(APP_LINK_SCHEME, LEGACY_APP_LINK_SCHEME)) {
                 if (link.host?.lowercased() != "p" || !link.path.hasCharacterPrefix("/")) return null
                 link.path.substring(1)
             } else {
@@ -339,7 +342,7 @@ sealed class NativeRoute {
         /** Swift's `init?(url:)`: the app's own scheme. */
         operator fun invoke(url: String): NativeRoute? {
             val link = Url.parse(url) ?: return null
-            if (link.scheme?.lowercased() != OAuthFlow.callbackScheme) return null
+            if (link.scheme?.lowercased() !in setOf(APP_LINK_SCHEME, LEGACY_APP_LINK_SCHEME)) return null
             return when (link.host?.lowercased()) {
                 "friend" -> link.pathComponents.lastOrNull()?.let(::uuid)?.let(::Friend)
                 "parcel" -> link.pathComponents.lastOrNull()?.let(::uuid)?.let(::Parcel)

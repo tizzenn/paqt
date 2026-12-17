@@ -6,42 +6,27 @@ without the whitespace that lays the JSON out for people, and `SharedResources` 
 the carriers whose page explains their statuses (`src/generated/carrierStatuses.ts`) goes with them, for a parcel's
 link to that section. The contract fixtures, read only by debug previews, ship in debug builds alone.
 
-## Two builds
+## F-Droid build
 
-The app comes in two flavors of the `store` dimension. `play`, the default, is Google Play's, with Google's libraries:
-Firebase Cloud Messaging, Play In-App Review, Play Integrity (a token with the attested key's registration, where the
-server asks for one) and ML Kit's barcode model behind the label scanner, and it reports its crashes to Sentry as the
-iPhone app does ([OBSERVABILITY.md](../docs/OBSERVABILITY.md)). `fdroid` has none of them, for F-Droid's
-catalog: its notifications come through UnifiedPush or an inbox (see Pushes), as `play`'s do on a server without
-its Firebase project, its key registers on key attestation
-alone, it asks for no rating, scans no label and reports no crash. The Update button of a notice the server sets at the top of the
-parcel list ([DEPLOYMENT.md](../docs/DEPLOYMENT.md)) opens Peek's page on Google Play in `play`; in `fdroid`, its page
-in the app that installed it or in F-Droid, else the latest release on GitHub. Code only one build has lives in `app/src/play` or `app/src/fdroid`, each behind the same
-`platform/Store.kt`. The task names without a flavor (`testDebugUnitTest`, `verifyRoborazziDebug`,
-`recordRoborazziDebug`, `compareRoborazziDebug`) run Google Play's build, and `lintDebug` lints both.
+Paqt has one Android build: the F-Droid variant. It contains no Google Play-specific SDKs or services. Notifications use
+UnifiedPush when a compatible distributor is installed; otherwise Paqt periodically checks its inbox. The app does not
+send Umami usage analytics and does not include Firebase Cloud Messaging, Play Integrity, Play In-App Review, ML Kit's
+Google barcode model, Sentry crash reporting or Android App Functions.
+
+The release APK is signed with a Paqt-controlled key. F-Droid and GitHub releases use the same application ID
+(`com.tizzenn.paqt`); the original Peek signing key is never used.
 
 ## App tests and screenshots
 
-`./gradlew :app:testDebugUnitTest` runs the app's tests on the JVM with Robolectric. The design system's screenshots
-are kept in `app/src/test/snapshots`: `./gradlew :app:verifyRoborazziDebug` fails when more than a thousandth of a
-shot's pixels differ (see `Screenshots.kt`), and `./gradlew :app:recordRoborazziDebug` records them again after a
-change meant to show. The tests run with the app's clock (`AppClock`, which every "now" in the app and
-`:core` reads) stopped at one Thursday morning in Zurich's time, on a phone set to a 24-hour clock
-(`TestPeekApplication`), so the screenshots are the same whatever the day, the hour or the computer's zone.
-Tests only Google Play's build has are in `app/src/testPlay`; F-Droid's are in `app/src/testFdroid`, and
-`./gradlew :app:testFdroidDebugUnitTest` runs them with the shared ones.
+`./gradlew :app:testDebugUnitTest` runs the shared app tests and F-Droid-specific tests on the JVM with Robolectric.
+The design system's screenshots are kept in `app/src/test/snapshots`:
+`./gradlew :app:verifyRoborazziDebug` checks them and
+`./gradlew :app:recordRoborazziDebug` records them after an intentional visual change. These short task names target
+the F-Droid build. The tests use the app's stopped clock and a fixed Zurich time zone, so screenshots stay reproducible.
 
-The tests in `app/src/androidTest`, and Google Play's own in `app/src/androidTestPlay`, run on a device or emulator
-(`./gradlew :app:connectedPlayDebugAndroidTest`, one class with
-`-Pandroid.testInstrumentationRunnerArguments.class=<class>`). `AccessibilityChecksDeviceTest` runs the
-Accessibility Test Framework's checks, Accessibility Scanner's, on the main screens in both appearances through
-Compose's accessibility checks: an error fails it, and the text contrast it warns of goes to the log under `PeekAccessibility`. Robolectric
-skips these checks. On the same screens `TalkBackScreensTest` holds what TalkBack reads, in order and as it says it,
-so a pass with TalkBack on a phone only has to confirm it. A layer left unplaced under a page pushed over it (Settings
-under its pages, Change carrier's form under the picker) still reaches TalkBack on a device, though not that test, so
-its semantics are cleared while it is covered. Anything that moves at every frame moves where it is drawn, not where
-it is placed: a node placed anew at each frame tells TalkBack ten times a second that the screen has changed, even
-under cleared semantics, and keeps it busy.
+Device tests in `app/src/androidTest` run on an emulator with
+`./gradlew :app:connectedFdroidDebugAndroidTest`. Robolectric skips device-only accessibility checks; device tests
+cover the screens and interactions that need a real Android runtime.
 
 ## CI
 
@@ -53,57 +38,31 @@ keeps the reports, and each differing screenshot's `_actual` and `_compare` imag
 
 ## Pushes
 
-In Google Play's build, pushes come through Firebase Cloud Messaging, without the google-services plugin or a
-`google-services.json`. The build reads the Firebase project's Android app from four xcconfig settings that only
-Android reads and `ios/Configuration/Shared.xcconfig` leaves empty: `SDT_FIREBASE_PROJECT_ID` (`project_id` in `google-services.json`),
-`SDT_FIREBASE_APP_ID` (`mobilesdk_app_id`), `SDT_FIREBASE_API_KEY` (`current_key`) and `SDT_FIREBASE_SENDER_ID`
-(`project_number`). Debug builds take them from `Local.xcconfig`, a release from the `peek.releaseXcconfig` file. A
-build without all four has no pushes: nothing offers them, and a parcel's alerts are its email. Neither has a phone
-without Google Play services, which Firebase gets its tokens from. The server sends
-through the same Firebase project ([docs/DEPLOYMENT.md](../docs/DEPLOYMENT.md)).
+Android notifications use the same two transports on Paqt's server and on any compatible alternative server
+(`platform/UnifiedPush.kt`). With a UnifiedPush distributor app on the phone (ntfy and the like), Paqt registers with
+it, signed with the server's VAPID key from `/api/push/config`, and the server sends Web Push messages to the endpoint
+it gives. Without one, the server keeps notifications in an inbox and a WorkManager job checks it about every 15
+minutes, whenever the phone is online; Doze and battery saver may space checks out. With notifications turned off on
+the phone the job takes nothing and stops until the app is next opened with them on. Both transports carry the same
+data and use the same Android notification handling.
 
-F-Droid's build, and Google Play's on another server that can't send it Firebase's pushes, names the phone by an
-installation token it makes and reaches it in one of two ways (`platform/UnifiedPush.kt`). With a UnifiedPush distributor app on the phone (ntfy and the like),
-the app registers with it, signed with the server's VAPID key from `/api/push/config`, and the server sends Web Push
-messages to the endpoint it gives. Without one, the server keeps the notifications in an inbox and a WorkManager job
-takes them about every 15 minutes, whenever the phone is online, Doze and battery saver spacing the checks out. With
-notifications turned off on the phone the job takes nothing and stops until the app is next opened with them on. Both
-carry the same data as FCM's and are posted the same way. A distributor installed later is used at the next return to
-the app, and one that goes away sends the phone back to the inbox. Delivery updates in Settings says which way
-notifications come.
-
-As on the iPhone, signing out, an expired session or a deleted account takes the phone's token off the server but
-keeps the person's own on or off: the same account signing in again gets its notifications back by itself, and
-another account sees the prompt first. A token that can't come off at once, offline or with the session already over,
-waits on the phone: the next account to sign in takes it over and off before the phone registers again, the same
-account takes it off as its own. F-Droid's build makes a new installation token once an account leaves, and a
-UnifiedPush endpoint nobody listens to still takes the server's messages, so the one left behind would otherwise
-stay. A parcel followed without an account takes its notifications with it when it is forgotten, or followed through
-another link, even while the launch's round signs it up; someone else's that the service can't be told about yet is
-told again on each refresh, and, once signed in, on each load of the account's list, as are this phone's own links
-still to be forgotten.
+Signing out, an expired session or a deleted account takes the phone's token off the server but keeps the person's
+notification preference. The same account signing in again gets its notifications back; another account sees the
+prompt first. If a token cannot be removed immediately because the phone is offline or the session has ended, it waits
+on the phone and is cleaned up before a later registration.
 
 ## Another server
 
-Both builds can work with another server that runs Peek's code, as the iPhone app can: Settings › Account & data ›
-Advanced › Server, or the server named under the sign-in, asks the address for `/api/public/instance` and switches to
-it. The choice and the
-server's last answer stay in the app's preferences (`ServerSetting`); each launch on another server asks it again and
-keeps the new answer for the next one, and a server now too old for the app says so. A switch signs out of the old
-server, or takes the phone's parcels' notifications off it, takes the push address off, clears the widget and the
-shortcut, and makes the stores again (`PeekApplication.switchServer`). Peek's server keeps the app's usual files and
-keystore entries; another's sit under `servers/<host>/` and names ending in its host, with an installation id of its
-own, so a switch back finds each server's parcels as they were. Play Integrity stays with Peek's server. Notifications
-there come through UnifiedPush or the inbox, signed with that server's VAPID key, or, in Google Play's build, through
-Firebase from a server that holds its Firebase project (`Store.firebaseHere`).
+Paqt can work with another server that runs compatible Peek code, as the iPhone app can: Settings › Account & data ›
+Advanced › Server, or the server named under sign-in, asks the address for `/api/public/instance` and switches to it.
+The choice and the server's last answer stay in the app's preferences (`ServerSetting`). Each launch on another
+server checks it again and keeps the answer for the next launch. A server too old for the app says so. Switching
+servers signs out of the old one, removes or replaces its push registration, clears the widget and shortcut, and
+recreates the stores (`PeekApplication.switchServer`). Each server's data and keystore entries stay isolated under
+`servers/<host>/`, so switching back finds that server's parcels as they were.
 
-On any other server with a VAPID key, Google Play's build offers Peek's relay, as the iPhone does: a switch in Delivery
-updates and in Server, off at first (`platform/PushRelay.kt`). Turned on, Peek's server makes a Web Push endpoint from
-the phone's FCM token, and the app registers it with that server as a UnifiedPush device under its installation token,
-with Web Push keys of its own for that server, sealed by the Keystore and kept once the relay is off. The server never
-gets the FCM token. Firebase brings each notice encrypted, beside a line of its own, and the app opens it
-(`SealedPush`) or shows that line. Each launch and each new FCM token asks the relay again. Turning it off first
-registers the UnifiedPush or inbox address with that server; while the server can't be reached, the relay stays on.
+Notifications on every server use UnifiedPush or the inbox. The Android app has no Firebase token relay or Play
+Integrity dependency.
 
 ## Shortcuts on the app's icon
 
@@ -117,27 +76,7 @@ Long-pressing the icon offers the iPhone's two App Shortcuts (`ShortcutIntents.s
   signed in; a copy pinned to the home screen stays, greyed, as "Next delivery" in the app's language, renamed when it
   changes.
 
-## Assistants on the phone
 
-Google Play's build offers the iPhone's App Intents to an assistant on the phone, such as Gemini on Android 16 and
-later, as Android's app functions (`src/play/…/platform/PeekAppFunctions.kt`): `listParcels`, `getParcel`,
-`openParcel` and `addParcel`. KSP writes their service and schema from that class, and `src/play/res/xml/
-app_metadata.xml` tells the assistant how they go together. They read the stores the window reads, made as a
-background check makes them, and read the list again first when it is more than a minute old. `openParcel` and
-`addParcel` give the assistant a page to open; Add adds nothing until the reader confirms. Gemini calls only the apps
-Google has admitted; `adb` calls them on Android 17 and later, whose shell has `cmd app_function`. In demo, the
-functions that read parcels answer that the demo holds none of the reader's. `--pending-intent-path` opens the page a
-function gives:
-
-```sh
-adb shell cmd app_function list-app-functions --package com.plhery.peekdeliverytracker
-adb shell "cmd app_function execute-app-function --package com.plhery.peekdeliverytracker \
-  --function 'com.plhery.peekdeliverytracker.platform.PeekAppFunctions#listParcels' --parameters '{\"status\":\"all\"}'"
-adb shell "cmd app_function execute-app-function --package com.plhery.peekdeliverytracker \
-  --function 'com.plhery.peekdeliverytracker.platform.PeekAppFunctions#addParcel' \
-  --parameters '{\"trackingNumber\":\"LX123456789CN\"}' \
-  --pending-intent-path 'property/androidAppfunctionsReturnValue.property/screen'"
-```
 
 ## Home screen widget
 
@@ -206,86 +145,25 @@ Notifications and shared texts keep the plain day.
 
 Its gallery picture shows invented parcels in the phone's language (`DeliveryWidgetListSample`), never the reader's.
 
-## Release bundle
+## Release APK
+
+Build the F-Droid release from a clean checkout of the intended Paqt commit:
 
 ```sh
-./gradlew :app:bundlePlayRelease -Ppeek.releaseXcconfig=<path> -Ppeek.uploadProperties=<path>
+./gradlew :app:assembleFdroidRelease -Ppeek.releaseXcconfig=fdroid/release.xcconfig -Ppaqt.signingProperties=<path-to-paqt-signing.properties>
 ```
 
-makes the bundle for Google Play, shrunk by R8 with its mapping inside, at
-`app/build/outputs/bundle/playRelease/app-play-release.aab`. Both files stay outside the repository; their paths are
-absolute or from `android/`:
+The signed APK is written to
+`app/build/outputs/apk/fdroid/release/app-fdroid-release.apk`. The signing properties file contains
+`storeFile`, `storePassword`, `keyAlias` and `keyPassword`; keep it and the keystore outside the repository.
+The release refuses to build without server settings (`SDT_USE_API = YES`, `SDT_SUPABASE_URL` and
+`SDT_SUPABASE_PUBLISHABLE_KEY`), so a fresh checkout cannot accidentally ship the demo.
 
-- `peek.releaseXcconfig` names an xcconfig with the release's server settings, the ones `ios/Configuration/Local.xcconfig`
-  holds. They replace the release build type's alone: debug builds and tests keep the iPhone build's. The bundle and
-  the APK refuse to build without `SDT_USE_API = YES`, an `SDT_SUPABASE_URL` and its `SDT_SUPABASE_PUBLISHABLE_KEY`,
-  without which nobody could sign in.
-- `peek.uploadProperties` names a properties file with `storeFile` (absolute, or from the file's folder),
-  `storePassword`, `keyAlias` and `keyPassword`. Without it the release is unsigned, as on CI.
-
-The release reports its crashes to Sentry when its xcconfig sets `SDT_CRASH_REPORTS_DSN`. Each bundle's R8 mapping
-goes with them: `scripts/upload-app-symbols.sh android/app/build/outputs/mapping/playRelease`
-([OBSERVABILITY.md](../docs/OBSERVABILITY.md)).
-
-The app uses Play App Signing: Google holds the key that signs the app phones install, and ours is only the upload
-key, which Google can replace if it is lost.
-
-The bundle has no language splits, so each install from Google Play carries every language the app speaks rather than
-the phone's alone: the words the app takes from Material are read in the app's language, which needn't be one of the
-phone's. Its libraries' words in other languages are left out (`localeFilters`).
-
-Google Play warns that the bundle has native code without debug symbols. The app builds no native code of its own: its
-native libraries come stripped from its dependencies (ML Kit's barcode scanner, CameraX, AndroidX's graphics path and
-DataStore), so `ndk.debugSymbolLevel` has nothing to extract and there is no symbols file to upload.
-
-Before a bundle goes to Google Play, open the APK built with it on an emulator or phone (`assemblePlayRelease`
-copies it to `outputs/apk/release` too):
-
-```sh
-scripts/release-smoke.sh app/build/outputs/apk/release/app-release.apk [serial]
-```
-
-It waits for the device to finish starting, installs the release in place of any build there, opens it once Android
-finds its window and fails unless it is still up 15 seconds later: what R8 removes shows only when the shrunk app
-runs. CI's "Release build opens" job does the same on each change, with a key and settings made up for the run.
-
-Once Google Play has a version, the same commit's `fdroid` build, signed with the upload key, goes to the F-Droid
-repository and GitHub Releases. Play's own copies don't: Play protects the copies it signs, and they refuse to open on a
-phone without the Play Store.
-
-```sh
-./gradlew :app:assembleFdroidRelease -Ppeek.releaseXcconfig=fdroid/release.xcconfig -Ppeek.uploadProperties=<path>
-PEEK_FDROID_DIR=<path> scripts/publish-fdroid.sh app/build/outputs/apk/fdroid/release/app-fdroid-release.apk <commit> [notes.md]
-```
-
-The script refuses an APK that the upload key alone did not sign, that carries Google's libraries (Firebase, Play
-services, ML Kit, Play Core) or Sentry, or that is older than the version the repository holds. It signs the repository's index
-with the repository's key, which stays outside the repository in `PEEK_FDROID_DIR` with fdroid's `config.yml`, puts the
-repository alone on the `fdroid` branch, which raw.githubusercontent.com serves, and attaches the APK to a release, marked Latest.
-Copies from Google Play, and the ones this
-repository and GitHub had up to 1.1.18 (12), are signed by Google Play, so they have to be uninstalled before this one
-goes on; the release notes and the repository's entry say so. The app's entry in the repository is
-[`fdroid/com.plhery.peekdeliverytracker.yml`](fdroid/com.plhery.peekdeliverytracker.yml), and
-[`fdroid/antiFeatures.yml`](fdroid/antiFeatures.yml) names its anti-features in the index, without which F-Droid shows
-none of them.
-
-F-Droid's own catalog, which lists the app at https://f-droid.org/packages/com.plhery.peekdeliverytracker/, builds the `fdroid` flavor from source. Its recipe, in
-[fdroiddata](https://gitlab.com/fdroid/fdroiddata), finds each release's commit by the tag
-`android-source-<versionName>-<versionCode>`, which the script pushes over SSH, and builds it with
-`-Ppeek.releaseXcconfig=fdroid/release.xcconfig`: the release's public settings, the ones https://peektracker.com's
-own scripts carry. The build is reproducible: the catalog ships the APK on GitHub Releases, signed with the upload key
-(the recipe's `Binaries` and `AllowedAPKSigningKeys`), once its own build matches it byte for byte with the signature
-copied over. So an installation from the catalog and one from this repository update from each other, and the APK the
-script publishes has to be that build: a clean checkout of the commit, built with JDK 21 by the command above, which
-adds only the upload key's properties, or the catalog skips the release. The script puts it on GitHub before it pushes the source tag the
-catalog follows. The catalog's listing is in the repository's `fastlane/metadata/android/en-US`, where each release
-adds what is new in `changelogs/<versionCode>.txt`. The same build here:
-
-```sh
-./gradlew :app:assembleFdroidRelease -Ppeek.releaseXcconfig=fdroid/release.xcconfig
-```
-
-gives the APK, unsigned, in `app/build/outputs/apk/fdroid/release/`.
+The publishing script checks the APK's Paqt signing certificate, absence of Google Play libraries and Sentry, and
+version ordering before publishing the APK and F-Droid index to the `fdroid` branch and creating a GitHub Release.
+The F-Droid metadata is in `fdroid/com.tizzenn.paqt.yml`, with anti-feature definitions in
+`fdroid/antiFeatures.yml`. Paqt's independent release key and Paqt-specific 512px PNG icon must be provisioned
+before publishing.
 
 ## Macrobenchmarks and the baseline profile
 

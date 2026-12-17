@@ -99,7 +99,7 @@ class AppNotificationsTest {
         assertEquals("Books", notification.extras.getCharSequence(Notification.EXTRA_TITLE).toString())
         assertEquals("Out for delivery", notification.extras.getCharSequence(Notification.EXTRA_TEXT).toString())
         assertEquals(R.drawable.ic_notification, notification.smallIcon.resId)
-        assertEquals(ContextCompat.getColor(context, R.color.mark_yellow), notification.color)
+        assertEquals(ContextCompat.getColor(context, R.color.mark_red), notification.color)
         assertTrue("Opening it takes it away", notification.flags and Notification.FLAG_AUTO_CANCEL != 0)
         assertTrue("No actions", notification.actions.isNullOrEmpty())
         assertEquals(NotificationCompat.GROUP_ALERT_ALL, NotificationCompat.getGroupAlertBehavior(notification))

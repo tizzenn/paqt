@@ -1,0 +1,97 @@
+name: Sync upstream
+
+on:
+  schedule:
+    - cron: "23 4 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: upstream-sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    name: Prepare upstream update
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out PAQT
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+          token: ${{ github.token }}
+
+      - name: Configure Git
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git remote add upstream https://github.com/plhery/peek-delivery-tracker.git
+
+      - name: Fetch both histories
+        run: |
+          git fetch origin main
+          git fetch upstream main
+
+      - name: Merge upstream into an isolated update branch
+        id: merge
+        shell: bash
+        run: |
+          set -euo pipefail
+          git switch --force-create automation/upstream-sync origin/main
+
+          if git merge --no-edit --no-ff upstream/main; then
+            if git diff --quiet origin/main HEAD; then
+              echo "changed=false" >> "$GITHUB_OUTPUT"
+              echo "PAQT already contains the latest upstream tree."
+            else
+              echo "changed=true" >> "$GITHUB_OUTPUT"
+              echo "Upstream changes merged cleanly; preparing a pull request."
+            fi
+          else
+            git merge --abort || true
+            echo "::error::Upstream changes conflict with PAQT customizations. No branch was pushed and main was not changed."
+            exit 1
+          fi
+
+      - name: Open or update the upstream-sync pull request
+        if: steps.merge.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          git push --force origin HEAD:refs/heads/automation/upstream-sync
+
+          body="$(cat <<'EOF'
+          This pull request brings the latest `plhery/peek-delivery-tracker` changes into PAQT using a real Git merge.
+
+          - Source: `plhery/peek-delivery-tracker:main`
+          - Destination: `tizzenn/paqt:main`
+          - PAQT-specific commits and changes remain in PAQT history.
+          - Merge conflicts stop this workflow; they are never resolved by overwriting PAQT files.
+          - The Android CI workflow must pass before this can be merged.
+
+          Review the diff carefully, especially branding, application ID, deep links, F-Droid metadata, signing, privacy and backend configuration. This automation never merges the pull request.
+          EOF
+          )"
+
+          pr_number="$(gh pr list --state open --base main --head automation/upstream-sync --json number --jq '.[0].number // empty')"
+          if [ -n "$pr_number" ]; then
+            gh pr edit "$pr_number" --title "Sync upstream changes" --body "$body"
+            echo "Updated existing upstream sync PR #$pr_number"
+          else
+            gh pr create --base main --head automation/upstream-sync --title "Sync upstream changes" --body "$body"
+          fi
+
+      - name: Close a now-empty sync pull request
+        if: steps.merge.outputs.changed == 'false'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          pr_number="$(gh pr list --state open --base main --head automation/upstream-sync --json number --jq '.[0].number // empty')"
+          if [ -n "$pr_number" ]; then
+            gh pr close "$pr_number" --comment "PAQT already contains the current upstream tree; closing this empty synchronization proposal."
+          fi

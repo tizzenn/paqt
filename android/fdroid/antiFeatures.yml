@@ -4,6 +4,3 @@
 NonFreeNet:
   description: This app promotes or depends entirely on a non-free network service
   name: Non-Free Network Services
-Tracking:
-  description: This app tracks and reports your activity
-  name: Tracking

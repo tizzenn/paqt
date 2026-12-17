@@ -73,10 +73,22 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-            <!-- The app's own links to one of the deliveries, peekdeliverytracker://parcel/<uuid>, to the deliveries,
-                 peekdeliverytracker://parcels, to a friend, peekdeliverytracker://friend/<uuid>, and to Add filled
-                 with a tracking number, peekdeliverytracker://add?tracking=<text>. Android matches the scheme as
+            <!-- The app's own links to one of the deliveries, paqt://parcel/<uuid>, to the deliveries,
+                 paqt://parcels, to a friend, paqt://friend/<uuid>, and to Add filled
+                 with a tracking number, paqt://add?tracking=<text>. Android matches the scheme as
                  written, where the iPhone takes it in any case. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="paqt" />
+                <data android:host="parcel" />
+                <data android:host="parcels" />
+                <data android:host="friend" />
+                <data android:host="add" />
+            </intent-filter>
+            <!-- Backwards compatibility for parcel and invitation links shared by earlier Peek installations.
+                 The auth-callback host is deliberately excluded: it remains registered only on its legacy filter. -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
@@ -89,7 +101,7 @@
             </intent-filter>
             <!-- On the site, a link to a number, https://<the site>/track#<number> (or /track/#<number>), and on the
                  host it answered on before: an App Link, verified as the parcel links are (ParcelLinkActivity), which
-                 opens Add filled with the number, as peekdeliverytracker://add does. It carries no key, so it comes to
+                 opens Add filled with the number, as paqt://add does. It carries no key, so it comes to
                  the window itself, as Add's link does. -->
             <intent-filter android:autoVerify="true">
                 <action android:name="android.intent.action.VIEW" />
@@ -173,7 +185,16 @@
             android:noHistory="true"
             android:taskAffinity=""
             android:theme="@android:style/Theme.NoDisplay">
-            <!-- In the app's scheme: peekdeliverytracker://p/<id> and peekdeliverytracker://invite#<code>. -->
+            <!-- In Paqt's scheme: paqt://p/<id> and paqt://invite#<code>. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="paqt" />
+                <data android:host="p" />
+                <data android:host="invite" />
+            </intent-filter>
+            <!-- Keep links shared by earlier installations working. -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
