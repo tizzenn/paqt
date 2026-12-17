@@ -15,7 +15,7 @@ import com.plhery.peekdeliverytracker.ui.deliveries.LabelScanner
 import com.plhery.peekdeliverytracker.ui.deliveries.NoLabelScanner
 
 /**
- * PAQT's only Android build: it ships without Google Play SDKs and uses UnifiedPush or the inbox ([PushRoute]) for notifications.
+ * Paqt's only Android build: it ships without Google Play SDKs and uses UnifiedPush or the inbox ([PushRoute]) for notifications.
  * It has no rating prompt, label scanner, Play Integrity or crash reporting.
  */
 internal object Store {
