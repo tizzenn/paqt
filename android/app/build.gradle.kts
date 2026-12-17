@@ -26,8 +26,8 @@ val xcconfig: Map<String, String> = listOf("Shared.xcconfig", "Local.xcconfig")
     .map { xcconfigSettings("../ios/Configuration/$it").orEmpty() }
     .reduce { shared, local -> shared + local }
 
-// A release's server settings, from the xcconfig the Gradle property `peek.releaseXcconfig` names: Google Play's, with
-// its Firebase keys, outside the repository, and F-Droid's, fdroid/release.xcconfig. They override the release build
+// A release's server settings, from the xcconfig the Gradle property `peek.releaseXcconfig` names. F-Droid's
+// fdroid/release.xcconfig is the repository default; a developer may supply another file outside the repository.
 // type's alone, over the iPhone build's. A fresh checkout has no Local.xcconfig, and a release built from it without
 // them would ship the demo.
 val releaseXcconfig: String? = providers.gradleProperty("peek.releaseXcconfig").orNull
@@ -68,7 +68,7 @@ val releaseKey: ReleaseKey? = providers.gradleProperty("paqt.signingProperties")
     ReleaseKey(file.asFile.parentFile.resolve(value("storeFile")), value("storePassword"), value("keyAlias"), value("keyPassword"))
 }
 
-/** The settings AppConfiguration/** The settings AppConfiguration reads, by their Info.plist keys (ios/PeekDeliveryTracker/Info.plist). */
+/** The settings AppConfiguration reads, by their Info.plist keys (ios/PeekDeliveryTracker/Info.plist). */
 val iosSettings = mapOf(
     "SDTUseAPI" to "SDT_USE_API",
     "SDTAPIBaseURL" to "SDT_API_BASE_URL",
@@ -99,6 +99,7 @@ android {
 
     defaultConfig {
         applicationId = "com.tizzenn.paqt"
+        buildConfigField("String", "STORE", "\"fdroid\"")
         minSdk = 31
         targetSdk = 37
         versionCode = 39
@@ -116,12 +117,8 @@ android {
         manifestPlaceholders["linkHostLegacy"] = xcconfig["SDT_ASSOCIATED_DOMAIN_LEGACY"].orEmpty().removePrefix("applinks:")
     }
 
-    defaultConfig {
-        buildConfigField("String", "STORE", "\"fdroid\"")
-    }
 
-    // No dependency report    // No dependency report in an APK, which F-Droid can't read and which would keep its build from matching ours; Google
-    // Play reads the bundle's.
+    // No dependency report in an APK, which F-Droid cannot read and which would keep its build from matching ours.
     dependenciesInfo {
         includeInApk = false
     }
@@ -137,9 +134,8 @@ android {
         }
     }
 
-    buildTypes {    buildTypes {
-        // What goes on Google Play: shrunk, signed with the upload key where one is named (Play App Signing signs it
-        // again with the app's own key, which Google holds), and talking to the server the release settings name.
+    buildTypes {
+        // The F-Droid release: shrunk, signed with PAQT's independent release key, and connected to the configured server.
         getByName("release") {
             isMinifyEnabled = true
             isShrinkResources = true
@@ -177,7 +173,7 @@ android {
         // The map's detail pack is mapped into memory as it is (WorldDetailPacks), which a compressed asset can't be.
         noCompress += "pack"
         // Libraries' words only in the languages the app speaks rather than in some eighty, all of which every install
-        // from Google Play carries (bundle above): a phone set to another language gets the app in one of these
+        // A phone set to another language gets the app in one of these
         // (AppLanguage), and the libraries' words now come in it too. A bare language keeps its script's folder
         // (b+zh+Hans) but none of its regions', so those the app and its libraries have are named.
         localeFilters += appLanguages.keys.map { it.substringBefore('-') }.distinct() + listOf(
@@ -384,7 +380,7 @@ val widgetSampleAssets = tasks.register<Sync>("widgetSampleAssets") {
 }
 
 /**
- * Stops a bundle or APK for Google Play that would ship the demo ([releaseRefusal]) before any of it is built. The
+ * Stops a release APK that would ship the demo ([releaseRefusal]) before any of it is built. The
  * release variant's other tasks, such as its lint, don't wait for it.
  */
 open class ReleaseSettingsCheck @Inject constructor(objects: ObjectFactory) : DefaultTask() {
@@ -411,7 +407,7 @@ for ((alias, task) in listOf("test" to "UnitTest", "verifyRoborazzi" to "", "rec
 }
 tasks.register("lintDebug") { dependsOn("lintFdroidDebug") }
 
-/**androidComponents {androidComponents {
+androidComponents {
     onVariants { variant ->
         variant.sources.res?.addGeneratedSourceDirectory(systemStrings) { it.outputDirectory }
         variant.hostTests.values.forEach { it.sources.resources?.addGeneratedSourceDirectory(widgetSampleAssets) { task -> task.destinationDirectory } }
@@ -456,10 +452,6 @@ dependencies {
     // Glance runs its widget sessions on WorkManager. Its own minimum (2.7.1) brings Room 2.2.5, whose keep rule leaves
     // R8 free to drop WorkDatabase_Impl's constructor, which Room makes by reflection: a release then fails at launch.
     implementation(libs.work.runtime)
-    // APNs' stand-in: Firebase Cloud Messaging's token and pushes (src/play/…/platform/FirebasePush.kt), started from
-    // the build's settings rather than by the google-services plugin.
-    // The iPhone's crash reports: Sentry's Android SDK, its crashes alone (src/play/…/platform/CrashReports.kt). Google
-    // Play's build alone; F-Droid's reports nothing.
     // Notifications through the UnifiedPush distributor the reader chose (platform/UnifiedPush.kt).
     implementation(libs.unifiedpush.connector)
     debugImplementation(libs.compose.ui.tooling)
@@ -487,7 +479,6 @@ dependencies {
     androidTestImplementation(libs.androidx.test.runner)
     androidTestImplementation(libs.androidx.test.core)
     androidTestImplementation(libs.androidx.test.ext.junit)
-    // The label scanner's cover over this device's camera, found and tapped by its semantics.
     androidTestImplementation(platform(libs.compose.bom))
     androidTestImplementation(libs.compose.ui.test.junit4)
     // Compose's test rule idles through Espresso, whose own 3.5 no longer finds Android 17's input manager.
