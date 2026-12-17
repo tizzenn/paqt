@@ -2,7 +2,7 @@
 <resources>
     <!-- iOS's LaunchBackground colour set, Brand.background in light. -->
     <color name="launch_background">#F4F5F1</color>
-    <!-- PAQT launcher identity: restrained red mark on a charcoal field. -->
+    <!-- Paqt launcher identity: restrained red mark on a charcoal field. -->
     <color name="mark_red">#F04438</color>
     <color name="mark_ink">#151515</color>
     <color name="mark_soft">#FCE8E7</color>
