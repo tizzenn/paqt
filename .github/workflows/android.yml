@@ -225,7 +225,7 @@ jobs:
   # changes too (scripts/ci-changes.mjs).
   result:
     name: Android result
-    needs: [changes, build, screenshots, release]
+    needs: [changes, symbols, build, screenshots, release]
     if: ${{ always() && github.event_name == 'push' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
