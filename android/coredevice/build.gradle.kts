@@ -1,3 +1,4 @@
+import org.gradle.api.tasks.OutputDirectory
 import org.jetbrains.kotlin.gradle.tasks.BaseKotlinCompile
 
 // :core's JUnit tests, run on a device or emulator (connectedDebugAndroidTest) so they meet the phone's own ICU, regex,
@@ -29,14 +30,18 @@ kotlin {
     jvmToolchain(21)
 }
 
-// The iPhone app's test goldens, as :core syncs them for its own tests (see core/build.gradle.kts).
-val coreTestGoldensDirectory = objects.directoryProperty().apply {
-    set(layout.buildDirectory.dir("generated/coreTestGoldens"))
+// A Sync task whose DirectoryProperty is its declared output, as Android's generated-source API requires.
+abstract class GeneratedSync : Sync() {
+    @get:OutputDirectory
+    abstract val outputDirectory: DirectoryProperty
 }
-val coreTestGoldens = tasks.register<Sync>("coreTestGoldens") {
+
+// The iPhone app's test goldens, as :core syncs them for its own tests (see core/build.gradle.kts).
+val coreTestGoldens = tasks.register<GeneratedSync>("coreTestGoldens") {
     dependsOn(":core:syncSharedTestResources")
     from(rootDir.resolve("core/build/generated/sharedResources/test"))
-    into(coreTestGoldensDirectory)
+    outputDirectory.set(layout.buildDirectory.dir("generated/coreTestGoldens"))
+    into(outputDirectory)
 }
 
 // :core's tests and their resources are the device tests' own.
@@ -45,7 +50,7 @@ androidComponents {
         val tests = variant.androidTest?.sources ?: return@onVariants
         tests.kotlin?.addStaticSourceDirectory("../core/src/test/kotlin")
         tests.resources?.addStaticSourceDirectory("../core/src/test/resources")
-        tests.resources?.addGeneratedSourceDirectory(coreTestGoldens) { coreTestGoldensDirectory }
+        tests.resources?.addGeneratedSourceDirectory(coreTestGoldens) { it.outputDirectory }
     }
 }
 
