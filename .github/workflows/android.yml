@@ -143,13 +143,13 @@ jobs:
       - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6
         with:
           cache-provider: basic
-      - name: Make a throwaway PAQT release key and release settings
+      - name: Make a throwaway Paqt release key and release settings
         run: |
           dir="$RUNNER_TEMP/release"
           mkdir -p "$dir"
           pass=$(openssl rand -hex 16)
           keytool -genkeypair -keystore "$dir/release.jks" -alias release -keyalg RSA -keysize 2048 -validity 2 \
-            -storepass "$pass" -keypass "$pass" -dname "CN=PAQT release smoke test"
+            -storepass "$pass" -keypass "$pass" -dname "CN=Paqt release smoke test"
           printf 'storeFile=release.jks\nstorePassword=%s\nkeyAlias=release\nkeyPassword=%s\n' "$pass" "$pass" > "$dir/signing.properties"
           cat > "$dir/release.xcconfig" <<'XCCONFIG'
           SDT_USE_API = YES
