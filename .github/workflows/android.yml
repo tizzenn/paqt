@@ -53,6 +53,8 @@ jobs:
       - run: npm ci
       # The generated Kotlin contract, with the web and iPhone ones.
       - run: npm run test:contract
+      # Android packages the iPhone app's generated shared JSON resources too (Brand.json, Localization.json, etc.).
+      - run: npm run ios:resources
       - uses: actions/setup-java@b843ebf9b913146b38da2eaa7aeddf76074ae1ad # v6
         with:
           distribution: temurin
@@ -136,6 +138,13 @@ jobs:
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7
+        with:
+          node-version: 26
+          cache: npm
+      - run: npm ci
+      # The release APK also needs the generated shared resources used by the iPhone app.
+      - run: npm run ios:resources
       - uses: actions/setup-java@b843ebf9b913146b38da2eaa7aeddf76074ae1ad # v6
         with:
           distribution: temurin
