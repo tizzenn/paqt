@@ -39,9 +39,9 @@ it('runs the browser journeys in the image of the installed Playwright', () => {
   }
 });
 
-// A push to main that only changes content would otherwise cancel the native tests in progress.
-it('lets a run on main finish in CI and the native apps, and replaces only a pull request\'s', () => {
-  for (const workflow of ['ci.yml', 'ios.yml', 'android.yml']) {
+// A push to main that only changes content would otherwise cancel the app and web tests in progress.
+it('lets a run on main finish in CI and Android, and replaces only a pull request\'s', () => {
+  for (const workflow of ['ci.yml', 'android.yml']) {
     assert.match(read(`.github/workflows/${workflow}`), /\nconcurrency:\n {2}group: [a-z]+-\$\{\{ github\.event\.pull_request\.number \|\| github\.ref \}\}\n {2}cancel-in-progress: \$\{\{ github\.event_name == 'pull_request' \}\}\n/,
       `${workflow} must not cancel a run in progress on main`);
   }
@@ -225,18 +225,18 @@ it('checks the Android screenshots on a Mac with Apple silicon, and the core in 
 it('fails an Android run on main when one of its jobs failed or was canceled', () => {
   const workflow = read('.github/workflows/android.yml');
   const ids = [...workflow.matchAll(/\n {2}([a-z][a-z-]*):\n {4}name: /g)].map(match => match[1]).filter(id => id !== 'result');
-  assert.deepEqual(ids, ['changes', 'build', 'screenshots', 'release']);
+  assert.deepEqual(ids, ['changes', 'symbols', 'build', 'screenshots', 'release']);
   const result = job(workflow, 'result');
   assert.match(result, new RegExp(`\\n {4}needs: \\[${ids.join(', ')}\\]\\n`), 'the result waits for every job');
   assert.match(result, /\n {4}if: \$\{\{ always\(\) && github\.event_name == 'push' \}\}\n/);
   assert.match(result, /select\(\.value\.result \| IN\("success", "skipped", "abandoned"\) \| not\)/);
 });
 
-// GitHub fails a job no runner took (it had no macOS runner free) without starting it. On main its run goes
-// again while it is its workflow's newest; a job that failed after it started keeps the run failed.
-it('re-runs a native run on main whose failed jobs never got a runner', () => {
+// GitHub can fail an Android job that no runner took without starting it. On main its run goes
+// again while it is the workflow's newest; a job that failed after it started keeps the run failed.
+it('re-runs an Android run on main whose failed jobs never got a runner', () => {
   const workflow = read('.github/workflows/runner-retry.yml');
-  const names = ['android.yml', 'ios.yml'].map(file => load(read(`.github/workflows/${file}`)).name);
+  const names = [load(read('.github/workflows/android.yml')).name];
   assert.deepEqual(load(workflow).on, { workflow_run: { workflows: names, types: ['completed'], branches: ['main'] } });
   assert.match(workflow, /\npermissions: \{\}\n/);
   assert.match(workflow, /\n {4}permissions:\n {6}actions: write\n {4}steps:/);
