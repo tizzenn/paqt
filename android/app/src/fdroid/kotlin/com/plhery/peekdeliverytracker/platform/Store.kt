@@ -80,8 +80,8 @@ internal object Store {
      */
     fun openUpdate(context: Context, elsewhere: UriHandler) {
         val installer = runCatching { context.packageManager.getInstallSourceInfo(context.packageName).installingPackageName }.getOrNull()
-        for (store in listOfNotNull(installer, FDROID).distinct() - PlayListing.STORE_PACKAGE) {
-            val page = Intent(Intent.ACTION_VIEW, PlayListing.storeUri(context.packageName).toUri()).setPackage(store)
+        for (store in listOfNotNull(installer, FDROID).distinct().filterNot { it == PLAY_STORE_PACKAGE }) {
+            val page = Intent(Intent.ACTION_VIEW, ("market://details?id=" + context.packageName).toUri()).setPackage(store)
             if (context !is Activity) page.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             try {
                 context.startActivity(page)
@@ -94,5 +94,6 @@ internal object Store {
     }
 
     private const val FDROID = "org.fdroid.fdroid"
+    private const val PLAY_STORE_PACKAGE = "com.android.vending"
     private const val RELEASES = "https://github.com/plhery/peek-delivery-tracker/releases/latest"
 }
