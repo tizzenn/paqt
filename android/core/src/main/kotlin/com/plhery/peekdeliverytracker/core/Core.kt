@@ -130,11 +130,11 @@ data class AppConfiguration(
         fun linkHosts(list: String): List<String> =
             list.lowercase().split(' ', ',').filter { it.isNotEmpty() && hostName.containsMatchIn(it) }
 
-        /** A mail to Peek. Its subject names the version it is about, and nothing else goes with it. */
+        /** A new issue in Paqt's tracker. Its title names the version it is about, and nothing else goes with it. */
         fun feedbackUrl(version: String): String {
-            val mail = UrlComponents.parse("mailto:hello@peektracker.com")!!
-            mail.queryItems = listOf(UrlComponents.QueryItem("subject", "Peek $version feedback"))
-            return mail.url!!
+            val issue = UrlComponents.parse("https://github.com/tizzenn/paqt/issues/new")!!
+            issue.queryItems = listOf(UrlComponents.QueryItem("title", "Paqt $version feedback"))
+            return issue.url!!
         }
     }
 }
@@ -398,7 +398,7 @@ class Localizer(
         // The shared dictionary also serves Peek's website and other platforms. Android's fork has its own public
         // identity, but the original email-forwarding address and third-party connector instructions remain upstream.
         val keepsUpstreamName = key.startsWith("inbox.") || key.startsWith("assistants.setup.") || key == "assistants.address"
-        if (variant == "android" && !keepsUpstreamName) result = result.replace("Peek", "PAQT")
+        if (variant == "android" && !keepsUpstreamName) result = result.replace("Peek", "Paqt")
         for ((name, value) in variables) {
             result = result.replace("{{$name}}", description(value))
         }

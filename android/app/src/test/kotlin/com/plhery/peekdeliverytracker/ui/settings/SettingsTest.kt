@@ -1293,7 +1293,7 @@ class SettingsTest {
         assertEquals(source.homePageUrl, started()?.dataString)
         tap(SETTINGS_FEEDBACK)
         val mail = started()?.dataString.orEmpty()
-        assertTrue(mail, mail.startsWith("mailto:hello@peektracker.com") && "1.0" in Uri.decode(mail))
+        assertTrue(mail, mail.startsWith("https://github.com/tizzenn/paqt/issues/new") && "1.0" in Uri.decode(mail))
         tap(SETTINGS_ACCOUNT_DATA)
         tap(SETTINGS_PRIVACY)
         assertEquals(source.privacyUrl, started()?.dataString)

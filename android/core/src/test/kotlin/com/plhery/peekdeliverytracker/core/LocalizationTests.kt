@@ -188,7 +188,7 @@ class LocalizationTests {
             for (variant in variants) {
                 val key = variant.dropLast(".android".length)
                 val upstreamName = key.startsWith("inbox.") || key.startsWith("assistants.setup.") || key == "assistants.address"
-                val expected = messages[variant]?.let { if (upstreamName) it else it.replace("Peek", "PAQT") }
+                val expected = messages[variant]?.let { if (upstreamName) it else it.replace("Peek", "Paqt") }
                 assertEquals("$language.$key", expected, android.text(key))
                 assertFalse("$language.$key", Regex("iPhon|iPad|Home Screen|Home-Bildschirm").containsMatchIn(android.text(key)))
             }
