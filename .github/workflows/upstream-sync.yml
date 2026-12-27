@@ -13,6 +13,8 @@ concurrency:
   group: upstream-sync
   cancel-in-progress: false
 
+# Set the UPSTREAM_SYNC_TOKEN secret (a token with contents, pull requests and workflows write access): with the
+# default token the pull request starts no CI, and a push that changes .github/workflows is refused.
 jobs:
   sync:
     name: Prepare upstream update
@@ -23,7 +25,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           fetch-depth: 0
-          token: ${{ github.token }}
+          token: ${{ secrets.UPSTREAM_SYNC_TOKEN || github.token }}
 
       - name: Configure Git
         run: |
@@ -60,7 +62,7 @@ jobs:
       - name: Open or update the upstream-sync pull request
         if: steps.merge.outputs.changed == 'true'
         env:
-          GH_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ secrets.UPSTREAM_SYNC_TOKEN || github.token }}
         run: |
           set -euo pipefail
           git push --force origin HEAD:refs/heads/automation/upstream-sync
@@ -89,7 +91,7 @@ jobs:
       - name: Close a now-empty sync pull request
         if: steps.merge.outputs.changed == 'false'
         env:
-          GH_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ secrets.UPSTREAM_SYNC_TOKEN || github.token }}
         run: |
           pr_number="$(gh pr list --state open --base main --head automation/upstream-sync --json number --jq '.[0].number // empty')"
           if [ -n "$pr_number" ]; then
