@@ -122,7 +122,6 @@ import com.plhery.peekdeliverytracker.ui.draw.CapsuleShape
 import com.plhery.peekdeliverytracker.ui.draw.CarrierFleetMark
 import com.plhery.peekdeliverytracker.ui.draw.ContinuousRoundedShape
 import com.plhery.peekdeliverytracker.ui.draw.DeliveryPostageStamp
-import com.plhery.peekdeliverytracker.ui.draw.PeekLockup
 import com.plhery.peekdeliverytracker.ui.draw.UnevenContinuousRoundedShape
 import com.plhery.peekdeliverytracker.ui.map.RouteEngraving
 import com.plhery.peekdeliverytracker.ui.map.rememberParcelRoute
@@ -749,7 +748,6 @@ private fun FirstOpenMasthead(scene: FirstOpenScene, modifier: Modifier = Modifi
     val type = PeekTheme.type
     val source = scene.state.source
     Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        PeekLockup(Modifier.takesTaps())
         Spacer(Modifier.weight(1f).widthIn(min = 8.dp))
         FirstOpenSettings(scene)
         Spacer(Modifier.width(8.dp))
