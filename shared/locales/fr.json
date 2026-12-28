@@ -367,6 +367,7 @@
   "friends.you": "Toi",
   "landing.mine": "Mes livraisons",
   "landing.pill.carriers": "5 500+ transporteurs",
+  "landing.pending.title": "Nos envois en attente",
   "landing.lead": "Colle un numéro de suivi, un lien de transporteur ou tout un e-mail d’expédition. Pas besoin de compte.",
   "landing.pasteAndTrack": "Coller et suivre",
   "landing.sample.email": "Ta commande est en route ! Suis-la : {{number}}",
