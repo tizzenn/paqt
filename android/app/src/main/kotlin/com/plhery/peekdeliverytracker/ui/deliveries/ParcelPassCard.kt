@@ -5,6 +5,7 @@ import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -30,8 +31,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
-import com.plhery.peekdeliverytracker.core.Brand
-import com.plhery.peekdeliverytracker.core.GradientColorSpace
 import com.plhery.peekdeliverytracker.core.ParcelCheck
 import com.plhery.peekdeliverytracker.core.api.Parcel
 import com.plhery.peekdeliverytracker.core.api.TrackingStage
@@ -41,7 +40,6 @@ import com.plhery.peekdeliverytracker.core.currentStage
 import com.plhery.peekdeliverytracker.core.deliveringCarrier
 import com.plhery.peekdeliverytracker.core.deliveryLineKey
 import com.plhery.peekdeliverytracker.core.hasCarrierUpdate
-import com.plhery.peekdeliverytracker.core.hasMappedPlace
 import com.plhery.peekdeliverytracker.core.isArchived
 import com.plhery.peekdeliverytracker.core.isDelivered
 import com.plhery.peekdeliverytracker.core.isFinal
@@ -56,11 +54,6 @@ import com.plhery.peekdeliverytracker.ui.LocalNow
 import com.plhery.peekdeliverytracker.ui.LocalUse24HourTime
 import com.plhery.peekdeliverytracker.ui.draw.CarrierFleetMark
 import com.plhery.peekdeliverytracker.ui.draw.ContinuousRoundedShape
-import com.plhery.peekdeliverytracker.ui.draw.litEdge
-import com.plhery.peekdeliverytracker.ui.map.CardRoute
-import com.plhery.peekdeliverytracker.ui.map.CardRouteMetrics
-import com.plhery.peekdeliverytracker.ui.map.rememberParcelRoute
-import com.plhery.peekdeliverytracker.ui.map.rememberWorldAtlas
 import com.plhery.peekdeliverytracker.ui.symbols.PeekSymbol
 import com.plhery.peekdeliverytracker.ui.theme.IosTextStyle
 import com.plhery.peekdeliverytracker.ui.theme.LocalCarrierIdentities
@@ -71,7 +64,6 @@ import com.plhery.peekdeliverytracker.ui.theme.Radii
 import androidx.compose.foundation.layout.BoxScope
 import com.plhery.peekdeliverytracker.core.CarrierVisualIdentity
 import com.plhery.peekdeliverytracker.ui.theme.keyframeAnimator
-import com.plhery.peekdeliverytracker.ui.theme.rememberMapInk
 import com.plhery.peekdeliverytracker.ui.theme.sfLines
 import com.plhery.peekdeliverytracker.ui.theme.shownCarrierIdentity
 import kotlin.math.min
@@ -135,10 +127,6 @@ fun ParcelPassCard(
     val peekAiWords = if (stale) null else localizer.parcelPeekAiWords(parcel, peekAi, now)
     // Peek AI's doubt on the carrier's date is a "?" after that date, in place of its words.
     val doubt = if (stale) null else localizer.parcelPeekAiDoubt(parcel, peekAi, now)
-    // Scans with places are drawn as a small route at the end of the card; at the largest text sizes the words take
-    // the whole card, and the route goes.
-    val placed = parcel.hasMappedPlace
-    val drawsRoute = placed && !PeekTheme.dynamicTypeSize.isAccessibilitySize
     // A past delivery's card is paler, once it stands among the past deliveries.
     val past = !arrived && (stage?.isFinal == true || parcel.isArchived)
     // Customs and a pickup say all they need in the status line; after a missed delivery or a problem, or while customs
@@ -181,16 +169,9 @@ fun ParcelPassCard(
     ).joinToString(" · ")
     // As the parcel arrives on its card, the status it showed fades out, then the delivered one fades in.
     val line = deliveredLine(arrived, CardStatusLine(status, parcel.isDelivered))
-    val ink = colors.resolve(identity.ink)
-    // A long status runs over the start of the route's map, where it takes the ink that reads on its countries.
-    val mapInk = rememberMapInk(identity)
-    val statusInk = if (drawsRoute) mapInk else ink
-    val surface = colors.resolve(identity.surface)
-    val routeSurface = remember(identity, past) {
-        if (past) Brand.paper.mix(identity.surface, 0.35, GradientColorSpace.Device) else identity.surface
-    }
+    val ink = colors.ink
+    val statusInk = colors.secondaryText
     val press by keyframeAnimator(1.0, arrived) { PeekKeyframes.deliveredCompact }
-    val atlas = rememberWorldAtlas(wanted = drawsRoute)
     val shape = ContinuousRoundedShape(Radii.card)
 
     val label = newUpdateLabel(
@@ -229,19 +210,10 @@ fun ParcelPassCard(
             }
             // `.clipShape(RoundedRectangle(cornerRadius: 16))`, continuous as the card button's cut.
             .clip(shape)
-            .background(colors.paper, shape)
-            .background(surface.copy(alpha = surface.alpha * if (past) 0.35f else 1f), shape)
-            .litEdge(shape)
+            .background(if (past) colors.raised else colors.paper, shape)
+            .border(1.dp, colors.separator, shape)
             .fillMaxWidth(),
     ) {
-        if (drawsRoute && atlas != null) {
-            Box(Modifier.matchParentSize().layout { measurable, constraints -> trailingRoute(measurable, constraints) }) {
-                CardRoute(
-                    atlas = atlas, route = rememberParcelRoute(parcel, atlas, language), ink = identity.ink, surface = routeSurface,
-                    language = language, entrance = if (reduceMotion) null else Motion.easeOut(0.5),
-                )
-            }
-        }
         Column(
             Modifier
                 .fillMaxWidth()
@@ -259,7 +231,7 @@ fun ParcelPassCard(
                 badge = shop?.let { { ShopBadge(it.name) } },
             )
             Column(
-                Modifier.padding(end = if (drawsRoute) CardRouteMetrics.clearance else 0.dp),
+                Modifier,
                 verticalArrangement = Arrangement.spacedBy(5.dp),
             ) {
                 val (marked, markContent) = noteMarked(name, parcel)
@@ -380,7 +352,6 @@ internal fun PlainPassCard(
     val colors = PeekTheme.colors
     val type = PeekTheme.type
     val shape = ContinuousRoundedShape(Radii.card)
-    val surface = colors.resolve(identity.surface)
     val ink = colors.resolve(identity.ink)
     // The caller's modifier (its tag, the zoom's source, TalkBack's return) goes on the card's one element; what goes
     // [over] it stands beside, outside it.
@@ -395,8 +366,7 @@ internal fun PlainPassCard(
                 )
                 .clip(shape)
                 .background(colors.paper, shape)
-                .background(surface, shape)
-                .litEdge(shape)
+                .border(1.dp, colors.separator, shape)
                 .fillMaxWidth(),
         ) {
             Column(
