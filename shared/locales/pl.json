@@ -367,6 +367,7 @@
   "friends.you": "Ty",
   "landing.mine": "Moje dostawy",
   "landing.pill.carriers": "Ponad 5500 przewoźników",
+  "landing.pending.title": "Nasze oczekujące przesyłki",
   "landing.lead": "Wklej numer przesyłki, link od przewoźnika albo cały e-mail o wysyłce. Bez konta.",
   "landing.pasteAndTrack": "Wklej i śledź",
   "landing.sample.email": "Twoje zamówienie zostało wysłane! Śledź je: {{number}}",
