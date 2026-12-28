@@ -269,7 +269,7 @@ fun NextDeliveryPass(
             )
             if (flag != null) ParcelFlag(flag, "arrow.clockwise", Modifier.padding(top = 8.dp), calm = outage != null)
         }
-        SelectedCardRing(selected, Radii.nextUp, Modifier.matchParentSize())
+        SelectedCardRing(selected, Radii.card, Modifier.matchParentSize())
     }
 }
 
