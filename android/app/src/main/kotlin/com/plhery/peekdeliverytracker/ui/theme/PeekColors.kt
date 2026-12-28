@@ -96,14 +96,14 @@ object SystemColors {
 
 /** PAQT's Android-only palette. The shared core Brand remains aligned with Peek/iOS. */
 private object PaqtBrand {
-    val accent = AdaptiveColor(RgbaColor.hex("#E53935"))
+    val accent = AdaptiveColor(RgbaColor.hex("#EF5350"))
     val accentBright = AdaptiveColor(RgbaColor.hex("#EF5350"))
     val onAccent = AdaptiveColor(RgbaColor.hex("#FFFFFF"))
     val ink = color("#212121", "#ECECEC")
     val inkSoft = color("#454545", "#CFCFCF")
     val secondaryText = color("#5F5F5F", "#ABABAB")
     val cream = color("#EEEEEE", "#292929")
-    val paper = color("#FFFFFF", "#1E1E1E")
+    val paper = color("#FFFFFF", "#1A1A1A")
     val raised = color("#FFFFFF", "#242424")
     val warning = color("#963E19", "#FFB184")
     val warningSoft = color("#FCE0DE", "#3A1D1B")
