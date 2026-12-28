@@ -167,21 +167,70 @@ internal fun TopTabBar(
     dotted: PeekTab? = null,
 ) {
     val type = PeekTheme.type
-    val widths = labelWidths(labels, type.fixed(TOP_LABEL, FontWeight.Medium))
-    val geometry = remember(widths) {
-        TabBarGeometry(widths.map { it + TOP_LABEL_ROOM }, padding = 4f, height = TOP_BAR_HEIGHT.value, pillOutset = 0f)
-    }
-    val ink = PeekTheme.colors.ink
-    TabBar(geometry, labels, selection, onTap, backdrop, TOP_PILL_SHADE, modifier, dotted, TOP_DOT) { tab, selected ->
-        val label = type.fixed(TOP_LABEL, if (selected) FontWeight.SemiBold else FontWeight.Medium).copy(color = ink)
-        Layout(
-            content = { BasicText(labels[tab.ordinal], Modifier.clearAndSetSemantics {}, style = label, maxLines = 1, softWrap = false) },
-            modifier = Modifier.fillMaxSize(),
-        ) { measurables, constraints ->
-            val text = measurables[0].measure(Constraints())
-            val width = constraints.maxWidth
-            layout(width, constraints.maxHeight) {
-                text.place((width - text.width) / 2, TOP_LABEL_BASELINE.dp.roundToPx() - text[FirstBaseline])
+    val colors = PeekTheme.colors
+    Row(
+        modifier
+            .fillMaxWidth()
+            .height(TOP_BAR_HEIGHT)
+            .testTag(TAB_BAR)
+            .background(colors.paper)
+            .drawBehind {
+                drawLine(
+                    color = colors.separator,
+                    start = Offset(0f, size.height),
+                    end = Offset(size.width, size.height),
+                    strokeWidth = 1.dp.toPx(),
+                )
+            }
+            .selectableGroup()
+            .semantics { collectionInfo = CollectionInfo(rowCount = 1, columnCount = PeekTab.entries.size) },
+    ) {
+        for (tab in PeekTab.entries) {
+            val index = tab.ordinal
+            val selected = index == selection
+            val tint = if (selected) colors.accent else colors.secondaryText
+            Column(
+                Modifier
+                    .weight(1f)
+                    .fillMaxHeight()
+                    .selectable(
+                        selected = selected,
+                        interactionSource = null,
+                        indication = ControlHighlight(CapsuleShape),
+                        role = Role.Tab,
+                        onClick = { onTap(index) },
+                    )
+                    .semantics {
+                        contentDescription = labels[index]
+                        collectionItemInfo = CollectionItemInfo(
+                            rowIndex = 0, rowSpan = 1, columnIndex = index, columnSpan = 1,
+                        )
+                    },
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center,
+            ) {
+                Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+                    BasicText(
+                        labels[index],
+                        style = type.fixed(TOP_LABEL, if (selected) FontWeight.SemiBold else FontWeight.Medium)
+                            .copy(color = tint),
+                        maxLines = 1,
+                        softWrap = false,
+                    )
+                    if (tab == PeekTab.Passport) {
+                        TabDot(
+                            dotted == tab && !selected,
+                            colors.paper,
+                            Modifier.align(Alignment.TopEnd).offset(x = (-8).dp, y = 8.dp),
+                        )
+                    }
+                }
+                Box(
+                    Modifier
+                        .fillMaxWidth()
+                        .height(2.dp)
+                        .background(if (selected) colors.accent else Color.Transparent),
+                )
             }
         }
     }
