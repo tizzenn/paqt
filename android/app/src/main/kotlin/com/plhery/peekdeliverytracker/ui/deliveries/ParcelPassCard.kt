@@ -394,16 +394,6 @@ internal fun PlainPassCard(
     }
 }
 
-/** `CardRoute.width(in:)` wide at the card's trailing edge, as tall as the card. */
-private fun androidx.compose.ui.layout.MeasureScope.trailingRoute(
-    measurable: androidx.compose.ui.layout.Measurable,
-    constraints: Constraints,
-): androidx.compose.ui.layout.MeasureResult {
-    val width = min(constraints.maxWidth.toFloat(), CardRouteMetrics.width(constraints.maxWidth.toDp()).toPx()).roundToInt()
-    val placeable = measurable.measure(Constraints.fixed(width, constraints.maxHeight))
-    return layout(constraints.maxWidth, constraints.maxHeight) { placeable.place(constraints.maxWidth - width, 0) }
-}
-
 /**
  * `ViewThatFits(in: .horizontal)`: the carrier and the dates on one row, the dates at the trailing end, the carrier's
  * over Peek AI's 2 points apart, and all on top, when they fit at their own widths with 12 points either side of the
