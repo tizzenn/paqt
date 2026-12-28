@@ -2,9 +2,14 @@ package com.plhery.peekdeliverytracker.ui.tabs
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FiniteAnimationSpec
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
@@ -23,6 +28,8 @@ import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawOutline
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.layout.FirstBaseline
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.layout
@@ -79,28 +86,66 @@ internal fun BottomTabBar(
     dotted: PeekTab? = null,
 ) {
     val type = PeekTheme.type
-    val widths = labelWidths(labels, type.fixed(BOTTOM_LABEL, FontWeight.Medium))
-    val geometry = remember(widths) {
-        val item = maxOf(widths.max() + BOTTOM_LABEL_ROOM, BOTTOM_MIN_ITEM)
-        TabBarGeometry(List(widths.size) { item }, padding = 8f, height = BOTTOM_BAR_HEIGHT.value, pillOutset = 4f)
-    }
-    val ink = PeekTheme.colors.ink
-    TabBar(geometry, labels, selection, onTap, backdrop, BOTTOM_PILL_SHADE, modifier, dotted, BOTTOM_DOT) { tab, selected ->
-        val icon = type.fixed(BOTTOM_ICON, FontWeight.Medium)
-        val label = type.fixed(BOTTOM_LABEL, if (selected) FontWeight.SemiBold else FontWeight.Medium).copy(color = ink)
-        Layout(
-            content = {
-                PeekSymbol(tab.symbol, font = icon, tint = ink)
-                BasicText(labels[tab.ordinal], Modifier.clearAndSetSemantics {}, style = label, maxLines = 1, softWrap = false)
-            },
-            modifier = Modifier.fillMaxSize(),
-        ) { measurables, constraints ->
-            val symbol = measurables[0].measure(Constraints())
-            val text = measurables[1].measure(Constraints())
-            val width = constraints.maxWidth
-            layout(width, constraints.maxHeight) {
-                symbol.place((width - symbol.width) / 2, BOTTOM_ICON_BASELINE.dp.roundToPx() - symbol[FirstBaseline])
-                text.place((width - text.width) / 2, BOTTOM_LABEL_BASELINE.dp.roundToPx() - text[FirstBaseline])
+    val colors = PeekTheme.colors
+    Row(
+        modifier
+            .fillMaxWidth()
+            .height(BOTTOM_BAR_HEIGHT)
+            .background(colors.paper)
+            .drawBehind {
+                drawLine(
+                    color = colors.separator,
+                    start = Offset(0f, 0f),
+                    end = Offset(size.width, 0f),
+                    strokeWidth = 1.dp.toPx(),
+                )
+            }
+            .selectableGroup()
+            .semantics { collectionInfo = CollectionInfo(rowCount = 1, columnCount = PeekTab.entries.size) },
+    ) {
+        for (tab in PeekTab.entries) {
+            val index = tab.ordinal
+            val selected = index == selection
+            val tint = if (selected) colors.accent else colors.secondaryText
+            Column(
+                Modifier
+                    .weight(1f)
+                    .fillMaxHeight()
+                    .selectable(
+                        selected = selected,
+                        interactionSource = null,
+                        indication = ControlHighlight(CapsuleShape),
+                        role = Role.Tab,
+                        onClick = { onTap(index) },
+                    )
+                    .semantics {
+                        contentDescription = labels[index]
+                        collectionItemInfo = CollectionItemInfo(
+                            rowIndex = 0, rowSpan = 1, columnIndex = index, columnSpan = 1,
+                        )
+                    }
+                    .padding(vertical = 5.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center,
+            ) {
+                Box {
+                    PeekSymbol(tab.symbol, font = type.fixed(22f, FontWeight.Medium), tint = tint)
+                    if (tab == PeekTab.Passport) {
+                        TabDot(
+                            dotted == tab && !selected,
+                            colors.paper,
+                            Modifier.align(Alignment.TopEnd).offset(x = 5.dp, y = (-3).dp),
+                        )
+                    }
+                }
+                BasicText(
+                    labels[index],
+                    Modifier.padding(top = 2.dp),
+                    style = type.fixed(BOTTOM_LABEL, if (selected) FontWeight.SemiBold else FontWeight.Medium)
+                        .copy(color = tint),
+                    maxLines = 1,
+                    softWrap = false,
+                )
             }
         }
     }
