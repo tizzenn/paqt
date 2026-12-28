@@ -18,12 +18,12 @@ test('the released domutils still lacks the node checks, and the folder adds the
 
 test('cheerio and htmlparser2 still ask for a domutils without the fixes', () => {
   for (const name of ['cheerio', 'cheerio-select', 'htmlparser2']) {
-    assert.match(packages[`node_modules/${name}`].dependencies.domutils, /^\\^3\\./, `${name} takes domutils 4: ${REMOVE}`);
+    assert.match(packages[`node_modules/${name}`].dependencies.domutils, /^\^3\./, `${name} takes domutils 4: ${REMOVE}`);
   }
 });
 
 test('the installed tree holds no other domutils', () => {
-  const copies = Object.entries(packages).filter(([path, entry]) => entry.name === 'domutils' || /(^|\\/)domutils$/.test(path));
+  const copies = Object.entries(packages).filter(([path, entry]) => entry.name === 'domutils' || /(^|\/)domutils$/.test(path));
   assert.deepEqual(copies.map(([path]) => path).sort(), ['node_modules/domutils', 'node_modules/domutils-released', 'vendor/domutils']);
   assert.equal(packages['vendor/domutils'].version, packages['node_modules/domutils-released'].version);
 });
