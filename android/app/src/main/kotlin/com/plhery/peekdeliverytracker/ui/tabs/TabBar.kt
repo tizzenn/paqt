@@ -91,6 +91,7 @@ internal fun BottomTabBar(
         modifier
             .fillMaxWidth()
             .height(BOTTOM_BAR_HEIGHT)
+            .testTag(TAB_BAR)
             .background(colors.paper)
             .drawBehind {
                 drawLine(
