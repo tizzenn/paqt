@@ -461,7 +461,7 @@ private fun FirstOpenFits(scene: FirstOpenScene, insets: Safe, fits: Dp, roomy: 
         val heroHeight = heroLayout(scene, insets.top, between.maxWidth).height(fits)
         val fit = when {
             // The poster's height holds its safe bottom already.
-            poster && height(FirstOpenFit.Poster, window) { PosterForeground(scene, insets, width, screen, probe = true) } <= constraints.maxHeight ->
+            false && poster && height(FirstOpenFit.Poster, window) { PosterForeground(scene, insets, width, screen, probe = true) } <= constraints.maxHeight ->
                 FirstOpenFit.Poster
             heroHeight.roundToPx() + height(FirstOpenFit.Page, between) { FirstOpenAsk(scene, roomy, probe = true) } <= room -> FirstOpenFit.Page
             else -> FirstOpenFit.Scroll
@@ -546,36 +546,12 @@ private fun FirstOpenSpread(scene: FirstOpenScene, insets: Safe, screen: Dp, bes
  */
 @Composable
 private fun FirstOpenHero(scene: FirstOpenScene, top: Dp, height: Dp, beside: Boolean, modifier: Modifier) {
-    val colors = PeekTheme.colors
-    val type = PeekTheme.type
-    val shape = if (beside) {
-        UnevenContinuousRoundedShape(bottomTrailing = Radii.heroBottom, topTrailing = Radii.heroBottom)
-    } else {
-        UnevenContinuousRoundedShape(bottomLeading = Radii.heroBottom, bottomTrailing = Radii.heroBottom)
-    }
-    val label = localized("landing.pip.open")
     Box(
         modifier
-            .samplePicture(scene, label, shape)
-            .clip(shape)
-            .background(colors.paper, shape)
-            .border(1.dp, colors.separator, shape),
+            .background(PeekTheme.colors.background)
+            .padding(start = MASTHEAD_INSET, top = top + 10.dp, end = MASTHEAD_INSET),
     ) {
-        Column(
-            Modifier
-                .fillMaxSize()
-                .padding(start = MASTHEAD_INSET, top = top + 10.dp, end = MASTHEAD_INSET, bottom = 22.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
-            verticalAlignment = Alignment.Top,
-        ) {
-            FirstOpenMasthead(scene)
-            Text(
-                localized("landing.pending.title"),
-                color = colors.ink,
-                style = type.style(IosTextStyle.Title2, FontWeight.SemiBold),
-                modifier = Modifier.semantics { heading() },
-            )
-        }
+        FirstOpenMasthead(scene)
     }
 }
 
@@ -618,8 +594,8 @@ private fun HeroFoot(scene: FirstOpenScene, probe: Boolean = false) {
  * doesn't grow.
  */
 internal data class FirstOpenHeroLayout(val top: Dp, val masthead: Dp, val foot: Dp) {
-    /** The banner contains only the brand masthead and a short heading; no sample route or animated parcel. */
-    fun height(fits: Dp): Dp = maxOf(112.dp, top + 10.dp + masthead + 16.dp + foot + 22.dp)
+    /** A quiet brand header; no promotional parcel, map or animated illustration. */
+    fun height(fits: Dp): Dp = maxOf(112.dp, top + 10.dp + masthead + 22.dp)
 }
 
 /** [FirstOpenHeroLayout] for a picture [width] pixels wide under [top]: its masthead and its foot measured as drawn. */
@@ -628,14 +604,7 @@ private fun SubcomposeMeasureScope.heroLayout(scene: FirstOpenScene, top: Dp, wi
         subcompose("hero-$slot") { Box(Modifier.clearAndSetSemantics {}) { content() } }
             .maxOfOrNull { it.measure(Constraints(maxWidth = within.coerceAtLeast(0))).height } ?: 0
     val masthead = height("masthead", width - (MASTHEAD_INSET * 2).roundToPx()) { FirstOpenMasthead(scene) }
-    val title = height("pending-title", width - (MASTHEAD_INSET * 2).roundToPx()) {
-        Text(
-            localized("landing.pending.title"),
-            color = PeekTheme.colors.ink,
-            style = PeekTheme.type.style(IosTextStyle.Title2, FontWeight.SemiBold),
-        )
-    }
-    return FirstOpenHeroLayout(top, masthead.toDp(), title.toDp())
+    return FirstOpenHeroLayout(top, masthead.toDp(), 0.dp)
 }
 
 /** Told where the picture's route and Pip stand: the tests check they keep clear of its words. */
