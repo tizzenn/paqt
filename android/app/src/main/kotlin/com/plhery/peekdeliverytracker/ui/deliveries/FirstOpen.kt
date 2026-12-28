@@ -432,7 +432,7 @@ private fun FirstOpenLayouts(scene: FirstOpenScene) {
             level != null -> with(density) {
                 FirstOpenSpread(scene, insets, screen, beside = false, level.top.toDp(), level.bottom.toDp())
             }
-            else -> FirstOpenFits(scene, insets, fits, roomy, width, screen)
+            else -> FirstOpenFits(scene, insets, fits, roomy)
         }
     }
 }
@@ -449,12 +449,10 @@ private enum class FirstOpenFit { Page, Scroll }
  * The page's picture is `fits` tall, or as tall as its words need ([FirstOpenHeroLayout]).
  */
 @Composable
-private fun FirstOpenFits(scene: FirstOpenScene, insets: Safe, fits: Dp, roomy: Boolean, width: Dp, screen: Dp) {
+private fun FirstOpenFits(scene: FirstOpenScene, insets: Safe, fits: Dp, roomy: Boolean) {
     SubcomposeLayout(Modifier.fillMaxSize()) { constraints ->
         val room = constraints.maxHeight - insets.bottom.roundToPx()
-        // Each at the width it is drawn at: the poster across the window, keeping clear of its safe sides itself, and
-        // the question between them.
-        val window = Constraints(maxWidth = constraints.maxWidth)
+        // Measure the question within the window's safe horizontal insets.
         val between = Constraints(maxWidth = (constraints.maxWidth - insets.start.roundToPx() - insets.end.roundToPx()).coerceAtLeast(0))
         fun height(slot: FirstOpenFit, within: Constraints, content: @Composable () -> Unit): Int =
             subcompose("probe-$slot") { Box(Modifier.clearAndSetSemantics {}) { content() } }.maxOfOrNull { it.measure(within).height } ?: 0
