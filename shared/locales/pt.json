@@ -367,6 +367,7 @@
   "friends.you": "Tu",
   "landing.mine": "As minhas entregas",
   "landing.pill.carriers": "5500+ transportadoras",
+  "landing.pending.title": "As nossas entregas pendentes",
   "landing.lead": "Cola um número de seguimento, uma ligação da transportadora ou um e-mail de envio inteiro. Não precisas de conta.",
   "landing.pasteAndTrack": "Colar e seguir",
   "landing.sample.email": "A tua encomenda foi enviada! Segue-a: {{number}}",
