@@ -942,7 +942,6 @@ internal fun DeliveriesFoot(homePageUrl: String, privacyUrl: String) {
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            PeekMark(18.dp)
             Text("$title · $tagline", Modifier.weight(1f, fill = false), color = colors.secondaryText, style = font, textAlign = TextAlign.Center)
         }
         val links = @Composable {
