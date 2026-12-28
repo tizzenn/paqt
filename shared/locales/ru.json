@@ -367,6 +367,7 @@
   "friends.you": "Вы",
   "landing.mine": "Мои доставки",
   "landing.pill.carriers": "5500+ служб доставки",
+  "landing.pending.title": "Наши ожидающие отправления",
   "landing.lead": "Вставьте трек-номер, ссылку службы доставки или целое письмо об отправке. Без регистрации.",
   "landing.pasteAndTrack": "Вставить и отследить",
   "landing.sample.email": "Ваш заказ отправлен! Отследите его: {{number}}",

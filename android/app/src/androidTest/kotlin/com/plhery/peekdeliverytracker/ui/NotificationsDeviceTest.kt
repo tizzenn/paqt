@@ -211,7 +211,7 @@ class NotificationsDeviceTest {
         assertEquals(AppNotifications.PARCELS, first.notification.channelId)
         assertEquals("$parcel", first.notification.group)
         assertEquals(R.drawable.ic_notification, first.notification.smallIcon.resId)
-        assertEquals(context.getColor(R.color.mark_yellow), first.notification.color)
+        assertEquals(context.getColor(R.color.mark_red), first.notification.color)
         assertEquals(Notification.GROUP_ALERT_ALL, first.notification.groupAlertBehavior)
         val link = posted.getValue("link-$LINK")
         assertEquals(AppNotifications.PARCELS, link.notification.channelId)

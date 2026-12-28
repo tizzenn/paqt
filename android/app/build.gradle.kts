@@ -1,16 +1,13 @@
-import com.android.build.api.variant.BuildConfigField
 import java.io.FilterReader
 import java.io.Reader
 import java.net.URI
 import java.util.Properties
-import java.util.UUID
+import org.gradle.api.tasks.OutputDirectory
 
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.roborazzi)
-    // Writes the app functions' service and schema (src/play/…/platform/PeekAppFunctions.kt).
-    alias(libs.plugins.ksp)
 }
 
 /** The settings of the xcconfig at `path` (from android/, or absolute), by name; null where it can't be read. */
@@ -30,10 +27,10 @@ val xcconfig: Map<String, String> = listOf("Shared.xcconfig", "Local.xcconfig")
     .map { xcconfigSettings("../ios/Configuration/$it").orEmpty() }
     .reduce { shared, local -> shared + local }
 
-// A release's server settings, from the xcconfig the Gradle property `peek.releaseXcconfig` names: Google Play's, with
-// its Firebase keys, outside the repository, and F-Droid's, fdroid/release.xcconfig. They override the release build
-// type's alone, over the iPhone build's. A fresh checkout has no Local.xcconfig, and a release built from it without
-// them would ship the demo.
+// A release's server settings, from the xcconfig the Gradle property `peek.releaseXcconfig` names. F-Droid's
+// fdroid/release.xcconfig is the repository default; a developer may supply another file outside the repository.
+// They override the release build type's settings, over the iPhone build's. A fresh checkout has no Local.xcconfig,
+// and a release built from it without server settings would ship the demo.
 val releaseXcconfig: String? = providers.gradleProperty("peek.releaseXcconfig").orNull
 val releaseRead: Map<String, String>? = releaseXcconfig?.let { xcconfigSettings(it) }
 val releaseOverrides: Map<String, String> = releaseRead.orEmpty()
@@ -58,19 +55,18 @@ val releaseRefusal: String = when {
 }
 
 /**
- * Google Play's upload key, from the properties file the Gradle property `peek.uploadProperties` names, outside the
- * repository: `storeFile` (absolute, or from the properties file's folder), `storePassword`, `keyAlias` and
- * `keyPassword`. Null without it, and the release stays unsigned. Its values are never shown.
+ * Paqt's release signing key, supplied outside the repository in a properties file named by
+ * -Ppaqt.signingProperties. It contains storeFile, storePassword, keyAlias and keyPassword.
  */
-class UploadKey(val storeFile: File, val storePassword: String, val keyAlias: String, val keyPassword: String)
+class ReleaseKey(val storeFile: File, val storePassword: String, val keyAlias: String, val keyPassword: String)
 
-val uploadKey: UploadKey? = providers.gradleProperty("peek.uploadProperties").orNull?.let { path ->
+val releaseKey: ReleaseKey? = providers.gradleProperty("paqt.signingProperties").orNull?.let { path ->
     val file = rootProject.layout.projectDirectory.file(path)
-    val text = providers.fileContents(file).asText.orNull ?: throw GradleException("peek.uploadProperties names $path, which can't be read")
+    val text = providers.fileContents(file).asText.orNull ?: throw GradleException("paqt.signingProperties names $path, which can't be read")
     val properties = Properties().apply { load(text.reader()) }
     fun value(key: String): String =
-        properties.getProperty(key)?.takeIf { it.isNotEmpty() } ?: throw GradleException("peek.uploadProperties' file has no $key")
-    UploadKey(file.asFile.parentFile.resolve(value("storeFile")), value("storePassword"), value("keyAlias"), value("keyPassword"))
+        properties.getProperty(key)?.takeIf { it.isNotEmpty() } ?: throw GradleException("paqt.signingProperties' file has no $key")
+    ReleaseKey(file.asFile.parentFile.resolve(value("storeFile")), value("storePassword"), value("keyAlias"), value("keyPassword"))
 }
 
 /** The settings AppConfiguration reads, by their Info.plist keys (ios/PeekDeliveryTracker/Info.plist). */
@@ -89,18 +85,6 @@ val iosSettings = mapOf(
 )
 
 /**
- * Firebase Cloud Messaging's settings, which Google Play's build starts Firebase with (src/play/…/platform/
- * FirebasePush.kt), by their BuildConfig names: Android's alone, from the same xcconfigs, and empty in Shared.xcconfig.
- * A build without all four has no pushes. The Firebase project's Android app gives them (android/README.md); no google-services.json is read.
- */
-val firebaseSettings = mapOf(
-    "SDTFirebaseProjectID" to "SDT_FIREBASE_PROJECT_ID",
-    "SDTFirebaseAppID" to "SDT_FIREBASE_APP_ID",
-    "SDTFirebaseAPIKey" to "SDT_FIREBASE_API_KEY",
-    "SDTFirebaseSenderID" to "SDT_FIREBASE_SENDER_ID",
-)
-
-/**
  * The languages the app speaks, Localization.json's, as the iPhone's .lproj folders name them, each with the resource
  * folder its words go in (systemStrings), English the default one.
  */
@@ -115,17 +99,18 @@ android {
     compileSdkMinor = 1
 
     defaultConfig {
-        applicationId = "com.plhery.peekdeliverytracker"
+        applicationId = "com.tizzenn.paqt"
+        buildConfigField("String", "STORE", "\"fdroid\"")
         minSdk = 31
         targetSdk = 37
         versionCode = 39
         // Android numbers its versions on its own, apart from the iPhone's MARKETING_VERSION; versionCode goes up by one
-        // with each build sent to Google Play.
+        // with each published Android release.
         versionName = "1.1.45"
         // What only a device can show (src/androidTest): the WebView's own engine behind the browser check.
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
-        // The iPhone build's settings, under the names its Info.plist gives them (AppConfiguration.from), and Firebase's.
-        for ((key, setting) in iosSettings + firebaseSettings) {
+        // The iPhone build's settings, under the names its Info.plist gives them (AppConfiguration.from).
+        for ((key, setting) in iosSettings) {
             buildConfigField("String", key, javaString(xcconfig[setting].orEmpty()))
         }
         // The hosts whose /p/ links open the parcel's sheet, as the iPhone's associated domains name them.
@@ -133,40 +118,19 @@ android {
         manifestPlaceholders["linkHostLegacy"] = xcconfig["SDT_ASSOCIATED_DOMAIN_LEGACY"].orEmpty().removePrefix("applinks:")
     }
 
-    // Google Play's build, with Google's libraries (Firebase Cloud Messaging, Play In-App Review, ML Kit's barcode
-    // model), and F-Droid's, with none (src/play, src/fdroid): the same app on the same version, whose notifications
-    // come through UnifiedPush or the inbox it reads (android/README.md).
     flavorDimensions += "store"
     productFlavors {
-        create("play") {
-            dimension = "store"
-            isDefault = true
-            // Which store the statistics' events say the app came from (Device.store).
-            buildConfigField("String", "STORE", "\"play\"")
-        }
-        create("fdroid") {
-            dimension = "store"
-            buildConfigField("String", "STORE", "\"fdroid\"")
-        }
+        create("fdroid") { dimension = "store" }
     }
 
-    // No dependency report in an APK, which F-Droid can't read and which would keep its build from matching ours; Google
-    // Play reads the bundle's.
+    // No dependency report in an APK, which F-Droid cannot read and which would keep its build from matching ours.
     dependenciesInfo {
         includeInApk = false
     }
 
-    // Every language in each install from Google Play: the words the app takes from Material come in the app's language
-    // (ui/AppEnvironment.kt), which needn't be one of the phone's, whose words alone Play would otherwise install.
-    bundle {
-        language {
-            enableSplit = false
-        }
-    }
-
     signingConfigs {
-        uploadKey?.let { key ->
-            create("upload") {
+        releaseKey?.let { key ->
+            create("release") {
                 storeFile = key.storeFile
                 storePassword = key.storePassword
                 keyAlias = key.keyAlias
@@ -176,14 +140,13 @@ android {
     }
 
     buildTypes {
-        // What goes on Google Play: shrunk, signed with the upload key where one is named (Play App Signing signs it
-        // again with the app's own key, which Google holds), and talking to the server the release settings name.
+        // The F-Droid release: shrunk, signed with Paqt's independent release key, and connected to the configured server.
         getByName("release") {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-            signingConfig = signingConfigs.findByName("upload")
-            for ((key, setting) in iosSettings + firebaseSettings) {
+            signingConfig = signingConfigs.findByName("release")
+            for ((key, setting) in iosSettings) {
                 releaseOverrides[setting]?.let { buildConfigField("String", key, javaString(it)) }
             }
             // Its links' hosts from the same settings as the server and the earlier hosts it opens links from.
@@ -215,7 +178,7 @@ android {
         // The map's detail pack is mapped into memory as it is (WorldDetailPacks), which a compressed asset can't be.
         noCompress += "pack"
         // Libraries' words only in the languages the app speaks rather than in some eighty, all of which every install
-        // from Google Play carries (bundle above): a phone set to another language gets the app in one of these
+        // A phone set to another language gets the app in one of these
         // (AppLanguage), and the libraries' words now come in it too. A bare language keeps its script's folder
         // (b+zh+Hans) but none of its regions', so those the app and its libraries have are named.
         localeFilters += appLanguages.keys.map { it.substringBefore('-') }.distinct() + listOf(
@@ -278,7 +241,14 @@ val coreSharedResources by configurations.creating {
     isCanBeResolved = true
 }
 
-val sharedAssets = tasks.register<Sync>("sharedAssets") {
+abstract class GeneratedSync : Sync() {
+    @get:OutputDirectory
+    abstract val outputDirectory: DirectoryProperty
+}
+
+val sharedAssets = tasks.register<GeneratedSync>("sharedAssets") {
+    outputDirectory.set(layout.buildDirectory.dir("generated/sharedAssets"))
+    into(outputDirectory)
     from(coreSharedResources) {
         exclude("peek/ContractFixtures.json")
     }
@@ -336,7 +306,9 @@ class CompactJson(input: Reader) : FilterReader(input) {
 }
 
 // The contract fixtures feed only the debug previews (ParcelLinkStore.debugPreview), so only debug builds carry them.
-val debugSharedAssets = tasks.register<Sync>("debugSharedAssets") {
+val debugSharedAssets = tasks.register<GeneratedSync>("debugSharedAssets") {
+    outputDirectory.set(layout.buildDirectory.dir("generated/debugSharedAssets"))
+    into(outputDirectory)
     from(coreSharedResources) {
         include("peek/ContractFixtures.json")
     }
@@ -377,7 +349,8 @@ open class SystemStrings @Inject constructor(objects: ObjectFactory) : DefaultTa
             val folder = output.resolve(if (qualifier.isEmpty()) "values" else "values-$qualifier").apply { mkdirs() }
             val lines = strings.get().map { (name, key) ->
                 val text = values[key] ?: copy.getValue("en")[key] ?: throw GradleException("Localization.json has no $key")
-                "    <string name=\"$name\">${resourceText(text)}</string>"
+                // These Android system labels belong to Paqt, not to the shared upstream iOS/web dictionary.
+                "    <string name=\"$name\">${resourceText(text.replace("Peek", "Paqt"))}</string>"
             }
             folder.resolve("system_strings.xml").writeText(
                 "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<resources>\n${lines.joinToString("\n")}\n</resources>\n",
@@ -403,8 +376,6 @@ val systemStrings = tasks.register<SystemStrings>("systemStrings") {
     strings.put("widget_gallery_description", "widget.listGalleryDescription")
     // The "Add a parcel" shortcut on the app's icon (res/xml/shortcuts.xml), the iPhone's AddParcelIntent's title.
     strings.put("shortcut_add_parcel", "appIntents.addParcel")
-    // What the system says an assistant can do with the app's functions (src/play/res/xml/app_metadata.xml).
-    strings.put("app_functions_description", "appFunctions.description")
     qualifiers.putAll(appLanguages)
     outputDirectory.set(layout.buildDirectory.dir("generated/systemStrings"))
 }
@@ -416,14 +387,16 @@ val systemStrings = tasks.register<SystemStrings>("systemStrings") {
  */
 val widgetSample: Directory = rootProject.layout.projectDirectory.dir("../ios/DeliveryWidgetExtension/WidgetSample")
 
-val widgetSampleAssets = tasks.register<Sync>("widgetSampleAssets") {
+val widgetSampleAssets = tasks.register<GeneratedSync>("widgetSampleAssets") {
+    outputDirectory.set(layout.buildDirectory.dir("generated/widgetSampleAssets"))
+    into(outputDirectory)
     from(widgetSample) {
         into("WidgetSample")
     }
 }
 
 /**
- * Stops a bundle or APK for Google Play that would ship the demo ([releaseRefusal]) before any of it is built. The
+ * Stops a release APK that would ship the demo ([releaseRefusal]) before any of it is built. The
  * release variant's other tasks, such as its lint, don't wait for it.
  */
 open class ReleaseSettingsCheck @Inject constructor(objects: ObjectFactory) : DefaultTask() {
@@ -440,71 +413,23 @@ open class ReleaseSettingsCheck @Inject constructor(objects: ObjectFactory) : De
 val releaseSettingsCheck = tasks.register<ReleaseSettingsCheck>("checkReleaseSettings") {
     refusal.set(releaseRefusal)
 }
-tasks.named { Regex("(bundle|assemble)(Play|Fdroid)?Release").matches(it) }.configureEach { dependsOn(releaseSettingsCheck) }
+tasks.named { Regex("assembleFdroidRelease").matches(it) }.configureEach { dependsOn(releaseSettingsCheck) }
 // Each release variant's first task, which all its building waits for.
-tasks.named { Regex("pre(Play|Fdroid)ReleaseBuild").matches(it) }.configureEach { mustRunAfter(releaseSettingsCheck) }
+tasks.named { Regex("preFdroidReleaseBuild").matches(it) }.configureEach { mustRunAfter(releaseSettingsCheck) }
 
-// The tasks CI and the docs name from before the two builds: Google Play's unit tests and screenshots, which F-Droid's
-// share but for its own (testFdroidDebugUnitTest), and both builds' lint.
+// Short task names used by CI and developers, all targeting the only shipped variant.
 for ((alias, task) in listOf("test" to "UnitTest", "verifyRoborazzi" to "", "recordRoborazzi" to "", "compareRoborazzi" to "")) {
-    tasks.register("${alias}Debug$task") { dependsOn("${alias}PlayDebug$task") }
+    tasks.register("${alias}Debug$task") { dependsOn("${alias}FdroidDebug$task") }
 }
-tasks.register("lintDebug") { dependsOn("lintPlayDebug", "lintFdroidDebug") }
-
-// Google Play's release APK also where it was before the two builds, which CI's release check opens
-// (scripts/release-smoke.sh).
-val playReleaseApk = tasks.register<Copy>("playReleaseApk") {
-    from(layout.buildDirectory.dir("outputs/apk/play/release")) {
-        include("app-play-release.apk", "app-play-release-unsigned.apk")
-        rename { "app-release.apk" }
-    }
-    into(layout.buildDirectory.dir("outputs/apk/release"))
-}
-tasks.named { it == "assemblePlayRelease" }.configureEach { finalizedBy(playReleaseApk) }
-
-/**
- * Google Play's crash reports (src/play/…/platform/CrashReports.kt) go to the Sentry project whose DSN
- * `SDT_CRASH_REPORTS_DSN` names, as the iPhone's do: a release's from its settings, a debug build's only with
- * `-Ppeek.crashReports=true`, so a crash while developing opens no issue, and the benchmarks' never.
- */
-val debugCrashReports: Boolean = providers.gradleProperty("peek.crashReports").orNull == "true"
-
-fun crashReportsDsn(buildType: String?): String = when (buildType) {
-    "release" -> releaseSettings["SDT_CRASH_REPORTS_DSN"]
-    "debug" -> xcconfig["SDT_CRASH_REPORTS_DSN"]?.takeIf { debugCrashReports }
-    else -> null
-}.orEmpty()
-
-/**
- * The ID a release's R8 mapping goes to Sentry under (scripts/upload-app-symbols.sh), which its reports name: one for
- * each version, as Google Play takes each versionCode once.
- */
-val crashReportsMappingId: String =
-    UUID.nameUUIDFromBytes("${android.defaultConfig.applicationId}@${android.defaultConfig.versionName}+${android.defaultConfig.versionCode}".toByteArray())
-        .toString()
-
-// Beside the release's mapping, for scripts/upload-app-symbols.sh.
-val crashReportsMappingIdFile = tasks.register("crashReportsMappingId") {
-    val id = crashReportsMappingId
-    val file = layout.buildDirectory.file("outputs/mapping/playRelease/mapping-id")
-    inputs.property("id", id)
-    outputs.file(file)
-    doLast { file.get().asFile.writeText("$id\n") }
-}
-tasks.named { it == "bundlePlayRelease" || it == "assemblePlayRelease" }.configureEach { finalizedBy(crashReportsMappingIdFile) }
+tasks.register("lintDebug") { dependsOn("lintFdroidDebug") }
 
 androidComponents {
     onVariants { variant ->
-        if (variant.flavorName == "play") {
-            variant.buildConfigFields?.put("SDTCrashReportsDSN", BuildConfigField("String", javaString(crashReportsDsn(variant.buildType)), null))
-            val mappingId = if (variant.buildType == "release") crashReportsMappingId else ""
-            variant.buildConfigFields?.put("SDTCrashReportsMappingID", BuildConfigField("String", javaString(mappingId), null))
-        }
         variant.sources.res?.addGeneratedSourceDirectory(systemStrings) { it.outputDirectory }
-        variant.hostTests.values.forEach { it.sources.resources?.addGeneratedSourceDirectory(widgetSampleAssets) { task -> task.destinationDirectory } }
-        variant.sources.assets?.addGeneratedSourceDirectory(sharedAssets) { it.destinationDirectory }
+        variant.hostTests.values.forEach { it.sources.resources?.addGeneratedSourceDirectory(widgetSampleAssets) { it.outputDirectory } }
+        variant.sources.assets?.addGeneratedSourceDirectory(sharedAssets) { it.outputDirectory }
         if (variant.buildType == "debug") {
-            variant.sources.assets?.addGeneratedSourceDirectory(debugSharedAssets) { it.destinationDirectory }
+            variant.sources.assets?.addGeneratedSourceDirectory(debugSharedAssets) { it.outputDirectory }
         }
     }
 }
@@ -532,43 +457,19 @@ dependencies {
     implementation(libs.navigation3.ui)
     // A foldable's hinge, which the tab bar keeps clear of in book posture (FoldingFeature).
     implementation(libs.window)
-    // StoreKit's `requestReview`: the rating prompt, through Play In-App Review (src/play/…/platform/PlayReviews.kt).
-    "playImplementation"(libs.play.review.ktx)
-    // Play Integrity's standard token with the attested key's registration (src/play/…/platform/GooglePlayIntegrity.kt).
-    "playImplementation"(libs.play.integrity)
     // WKWebView's script message handler for the browser check: WebViewCompat's message listener and document-start
     // script (ui/TurnstileSheet.kt, platform/WebViewTurnstilePages.kt).
     implementation(libs.webkit)
     // ASWebAuthenticationSession's stand-in: web sign-in in a Custom Tab, which comes back through the app's own
     // address (platform/CustomTabSignIn.kt).
     implementation(libs.browser)
-    // DataScannerViewController's stand-in for the label scanner: CameraX's preview, analysis and zoom, and ML Kit's
-    // barcode model bundled in the app, read on the device with no account, key or download (src/play/…/platform/
-    // CameraLabelScanner.kt): Google Play's build alone, as ML Kit is Google's.
-    "playImplementation"(libs.camera.camera2)
-    "playImplementation"(libs.camera.lifecycle)
-    "playImplementation"(libs.camera.view)
-    "playImplementation"(libs.camera.mlkit.vision)
-    "playImplementation"(libs.mlkit.barcode.scanning)
     // WidgetKit's stand-in: the home screen widget, its RemoteViews written from Compose-like code (widget/).
     implementation(libs.glance.appwidget)
     // Glance runs its widget sessions on WorkManager. Its own minimum (2.7.1) brings Room 2.2.5, whose keep rule leaves
     // R8 free to drop WorkDatabase_Impl's constructor, which Room makes by reflection: a release then fails at launch.
     implementation(libs.work.runtime)
-    // APNs' stand-in: Firebase Cloud Messaging's token and pushes (src/play/…/platform/FirebasePush.kt), started from
-    // the build's settings rather than by the google-services plugin.
-    "playImplementation"(platform(libs.firebase.bom))
-    "playImplementation"(libs.firebase.messaging)
-    // The iPhone's crash reports: Sentry's Android SDK, its crashes alone (src/play/…/platform/CrashReports.kt). Google
-    // Play's build alone; F-Droid's reports nothing.
-    "playImplementation"(libs.sentry.android.core)
-    // The notifications through the UnifiedPush distributor the reader chose (platform/UnifiedPush.kt): F-Droid's, and
-    // Google Play's on a server that can't send them through Firebase.
+    // Notifications through the UnifiedPush distributor the reader chose (platform/UnifiedPush.kt).
     implementation(libs.unifiedpush.connector)
-    // The iPhone's App Intents for an assistant on the phone: Android's app functions, which Gemini calls (src/play/…/
-    // platform/PeekAppFunctions.kt). Google Play's build alone, as Gemini is Google's.
-    "playImplementation"(libs.appfunctions)
-    "kspPlay"(libs.appfunctions.compiler)
     debugImplementation(libs.compose.ui.tooling)
     debugImplementation(libs.compose.ui.test.manifest)
 
@@ -588,19 +489,14 @@ dependencies {
     testImplementation(libs.window.testing)
     // The widget's content as Glance composes it, without a launcher (runGlanceAppWidgetUnitTest).
     testImplementation(libs.glance.appwidget.testing)
-    // The inbox's check and Google Play's token handover scheduled without running them.
+    // The inbox's check scheduled without running it.
     testImplementation(libs.work.testing)
 
     androidTestImplementation(libs.androidx.test.runner)
     androidTestImplementation(libs.androidx.test.core)
     androidTestImplementation(libs.androidx.test.ext.junit)
-    // The label scanner's cover over this device's camera, found and tapped by its semantics.
     androidTestImplementation(platform(libs.compose.bom))
     androidTestImplementation(libs.compose.ui.test.junit4)
-    // The Accessibility Test Framework's checks on the main screens (AccessibilityChecksDeviceTest); Robolectric skips
-    // them. Google Play's build only: the framework needs Guava, and F-Droid's device tests take the versions of
-    // F-Droid's app, which leaves Guava out.
-    "androidTestPlayImplementation"(libs.compose.ui.test.junit4.accessibility)
     // Compose's test rule idles through Espresso, whose own 3.5 no longer finds Android 17's input manager.
     androidTestImplementation(libs.espresso.core)
 }

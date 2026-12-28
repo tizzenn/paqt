@@ -7,7 +7,7 @@ import com.plhery.peekdeliverytracker.core.RgbaColor
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
-/** DesignSystem.swift's `Brand`, in each appearance. */
+/** PAQT's Android `Brand`, in each appearance. */
 class PeekColorsTest {
     private fun hex(color: Color): String = "#%06X".format(color.toArgb() and 0xFFFFFF)
 
@@ -17,18 +17,18 @@ class PeekColorsTest {
     ).map(::hex)
 
     @Test
-    fun theBrandIsTheIPhonesInLightAndDark() {
+    fun theBrandIsPaqtInLightAndDark() {
         assertEquals(
             listOf(
-                "#F3CF48", "#F3CF48", "#20251E", "#20251E", "#485242", "#606065", "#F0F0E9", "#FFFFFF", "#FFFFFF", "#963E19",
-                "#FFDDC7", "#F4F5F1",
+                "#E53935", "#EF5350", "#FFFFFF", "#212121", "#454545", "#5F5F5F", "#EEEEEE", "#FFFFFF", "#FFFFFF", "#963E19",
+                "#FCE0DE", "#F5F5F5",
             ),
             tokens(PeekColors(dark = false)),
         )
         assertEquals(
             listOf(
-                "#F3CF48", "#F3CF48", "#20251E", "#FAF6EB", "#CEC6B6", "#BCBCC2", "#292620", "#1F1C17", "#292620", "#FFB184",
-                "#341F14", "#13110E",
+                "#E53935", "#EF5350", "#FFFFFF", "#ECECEC", "#CFCFCF", "#ABABAB", "#292929", "#1E1E1E", "#242424", "#FFB184",
+                "#3A1D1B", "#121212",
             ),
             tokens(PeekColors(dark = true)),
         )
@@ -41,7 +41,7 @@ class PeekColorsTest {
         assertEquals(normal.accent, contrasted.accent)
         assertEquals(normal.onAccent, contrasted.onAccent)
         // Ink is dark, so it goes 0.06 darker in each channel.
-        assertEquals(RgbaColor.hex("#20251E").red - 0.06, contrasted.ink.red.toDouble(), 0.002)
+        assertEquals(RgbaColor.hex("#212121").red - 0.06, contrasted.ink.red.toDouble(), 0.002)
         assertEquals("#FFFFFF", hex(contrasted.paper))
     }
 
@@ -91,11 +91,11 @@ class PeekColorsTest {
         }
         val dark = PeekColors(dark = true)
         assertEquals(
-            listOf("#13110E", "#191612", "#292620", "#36322C", "#4A463E"),
+            listOf("#121212", "#1A1A1A", "#242424", "#2C2C2C", "#424242"),
             listOf(dark.background, dark.sheet, dark.raised, dark.sheetControl, dark.sheetLine(0.3f)).map(::hex),
         )
-        assertEquals("#36322C", hex(dark.sheetButton.compositeOver(dark.sheet)))
-        assertEquals("#36322C", hex(dark.sheetButton.compositeOver(dark.raised)))
+        assertEquals("#2C2C2C", hex(dark.sheetButton.compositeOver(dark.sheet)))
+        assertEquals("#2C2C2C", hex(dark.sheetButton.compositeOver(dark.raised)))
         assertEquals(dark.sheetLine(0.25f), dark.sheetLine(0.6f))
     }
 

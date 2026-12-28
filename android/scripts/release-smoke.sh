@@ -9,7 +9,25 @@ set -eu
 
 apk=$1
 serial=${2:-${ANDROID_SERIAL:-}}
-package=com.plhery.peekdeliverytracker
+# Read the application id from this APK: PAQT has its own id while retaining Peek's
+# Kotlin namespace, so the two are deliberately not interchangeable.
+sdk=${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}
+aapt=$(command -v aapt || true)
+if [ -z "$aapt" ] && [ -n "$sdk" ]; then
+  for candidate in "$sdk"/build-tools/*/aapt; do
+    [ -x "$candidate" ] && aapt=$candidate
+  done
+fi
+if [ -z "$aapt" ]; then
+  echo "aapt was not found; set ANDROID_HOME or put aapt on PATH." >&2
+  exit 1
+fi
+package=$("$aapt" dump badging "$apk" | sed -n "s/^package: name='\\([^']*\\)'.*/\\1/p" | head -n 1)
+if [ -z "$package" ]; then
+  echo "Could not read the application id from $apk." >&2
+  exit 1
+fi
+launcher=
 seconds=${SMOKE_SECONDS:-15}
 
 # adb waits for as long as it's let on a device that has gone (logcat does), so each call gets two minutes where
@@ -38,8 +56,12 @@ await() {
 booted() { [ "$(device shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ]; }
 # The launcher's intent finds the app's window: Android knows the activity the check starts.
 launchable() {
-  device shell cmd package resolve-activity --brief -a android.intent.action.MAIN -c android.intent.category.LAUNCHER \
-    "$package" 2>/dev/null | tr -d '\r' | grep -qx "$package/.MainActivity"
+  resolved=$(device shell cmd package resolve-activity --brief -a android.intent.action.MAIN -c android.intent.category.LAUNCHER \
+    "$package" 2>/dev/null | tr -d '\r' | tail -n 1)
+  case "$resolved" in
+    "$package/"*) launcher=$resolved; return 0 ;;
+    *) return 1 ;;
+  esac
 }
 
 # adb reaches a device before Android has finished starting, and an emulator just booted installs the app and still
@@ -59,7 +81,7 @@ if [ -n "${SMOKE_LOGCAT:-}" ]; then
 fi
 
 # The launcher's own intent, waiting for the first frame: the launch window holds until the first screen is composed.
-started=$(device shell am start -W -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -n "$package/.MainActivity")
+started=$(device shell am start -W -n "$launcher")
 echo "$started"
 
 # Then the stores are made and the first screen drawn: whatever fails there fails within these seconds.

@@ -122,7 +122,6 @@ import com.plhery.peekdeliverytracker.ui.draw.CapsuleShape
 import com.plhery.peekdeliverytracker.ui.draw.CarrierFleetMark
 import com.plhery.peekdeliverytracker.ui.draw.ContinuousRoundedShape
 import com.plhery.peekdeliverytracker.ui.draw.DeliveryPostageStamp
-import com.plhery.peekdeliverytracker.ui.draw.PeekLockup
 import com.plhery.peekdeliverytracker.ui.draw.UnevenContinuousRoundedShape
 import com.plhery.peekdeliverytracker.ui.map.RouteEngraving
 import com.plhery.peekdeliverytracker.ui.map.rememberParcelRoute
@@ -432,7 +431,7 @@ private fun FirstOpenLayouts(scene: FirstOpenScene) {
             level != null -> with(density) {
                 FirstOpenSpread(scene, insets, screen, beside = false, level.top.toDp(), level.bottom.toDp())
             }
-            else -> FirstOpenFits(scene, insets, fits, roomy, poster = minOf(width, screen) >= 600.dp, width, screen)
+            else -> FirstOpenFits(scene, insets, fits, roomy)
         }
     }
 }
@@ -441,7 +440,7 @@ private fun FirstOpenLayouts(scene: FirstOpenScene) {
 private data class Safe(val top: Dp, val bottom: Dp, val start: Dp, val end: Dp)
 
 /** Which of the three layouts that fit the height the first open shows. */
-private enum class FirstOpenFit { Poster, Page, Scroll }
+private enum class FirstOpenFit { Page, Scroll }
 
 /**
  * `ViewThatFits(in: .vertical)`: each layout's height as it would lay itself out with all the height it wants (the
@@ -449,30 +448,22 @@ private enum class FirstOpenFit { Poster, Page, Scroll }
  * The page's picture is `fits` tall, or as tall as its words need ([FirstOpenHeroLayout]).
  */
 @Composable
-private fun FirstOpenFits(scene: FirstOpenScene, insets: Safe, fits: Dp, roomy: Boolean, poster: Boolean, width: Dp, screen: Dp) {
+private fun FirstOpenFits(scene: FirstOpenScene, insets: Safe, fits: Dp, roomy: Boolean) {
     SubcomposeLayout(Modifier.fillMaxSize()) { constraints ->
         val room = constraints.maxHeight - insets.bottom.roundToPx()
-        // Each at the width it is drawn at: the poster across the window, keeping clear of its safe sides itself, and
-        // the question between them.
-        val window = Constraints(maxWidth = constraints.maxWidth)
+        // Measure the question within the window's safe horizontal insets.
         val between = Constraints(maxWidth = (constraints.maxWidth - insets.start.roundToPx() - insets.end.roundToPx()).coerceAtLeast(0))
         fun height(slot: FirstOpenFit, within: Constraints, content: @Composable () -> Unit): Int =
             subcompose("probe-$slot") { Box(Modifier.clearAndSetSemantics {}) { content() } }.maxOfOrNull { it.measure(within).height } ?: 0
         val heroHeight = heroLayout(scene, insets.top, between.maxWidth).height(fits)
-        val fit = when {
-            // The poster's height holds its safe bottom already.
-            poster && height(FirstOpenFit.Poster, window) { PosterForeground(scene, insets, width, screen, probe = true) } <= constraints.maxHeight ->
-                FirstOpenFit.Poster
-            heroHeight.roundToPx() + height(FirstOpenFit.Page, between) { FirstOpenAsk(scene, roomy, probe = true) } <= room -> FirstOpenFit.Page
-            else -> FirstOpenFit.Scroll
-        }
+        val fit = if (
+            heroHeight.roundToPx() + height(FirstOpenFit.Page, between) { FirstOpenAsk(scene, roomy, probe = true) } <= room
+        ) FirstOpenFit.Page else FirstOpenFit.Scroll
         val placeables = subcompose(fit) {
             when (fit) {
-                FirstOpenFit.Poster -> FirstOpenPoster(scene, insets, width, screen)
                 FirstOpenFit.Page -> FirstOpenPage(scene, insets, heroHeight, roomy, scrolls = false)
                 FirstOpenFit.Scroll -> FirstOpenPage(scene, insets, heroHeight, roomy, scrolls = true)
-            }
-        }.map { it.measure(Constraints.fixed(constraints.maxWidth, constraints.maxHeight)) }
+            }        }.map { it.measure(Constraints.fixed(constraints.maxWidth, constraints.maxHeight)) }
         layout(constraints.maxWidth, constraints.maxHeight) { placeables.forEach { it.place(0, 0) } }
     }
 }
@@ -546,48 +537,12 @@ private fun FirstOpenSpread(scene: FirstOpenScene, insets: Safe, screen: Dp, bes
  */
 @Composable
 private fun FirstOpenHero(scene: FirstOpenScene, top: Dp, height: Dp, beside: Boolean, modifier: Modifier) {
-    val colors = PeekTheme.colors
-    val identity = scene.identity
-    val shape = if (beside) {
-        UnevenContinuousRoundedShape(bottomTrailing = Radii.heroBottom, topTrailing = Radii.heroBottom)
-    } else {
-        UnevenContinuousRoundedShape(bottomLeading = Radii.heroBottom, bottomTrailing = Radii.heroBottom)
-    }
-    val label = localized("landing.pip.open")
-    val told = LocalFirstOpenHero.current
-    SubcomposeLayout(modifier) { constraints ->
-        val geometry = heroLayout(scene, top, constraints.maxWidth)
-        told?.invoke(geometry)
-        val placeables = subcompose("hero") {
-            Box(Modifier.fillMaxSize()) {
-                Box(
-                    Modifier
-                        .fillMaxSize()
-                        .samplePicture(scene, label, shape)
-                        .clip(shape)
-                        .background(colors.resolve(identity.surface)),
-                    contentAlignment = Alignment.BottomStart,
-                ) {
-                    Box(Modifier.fillMaxSize().clearAndSetSemantics {}) {
-                        SampleRoute(
-                            scene,
-                            EdgeInsets(top = geometry.routeTop.value.toDouble(), leading = 88.0, bottom = geometry.routeBottom.value.toDouble(), trailing = 54.0),
-                            ceiling = geometry.ceiling.value.toDouble(),
-                            floor = (height - geometry.pipRoom).value.toDouble(),
-                        )
-                    }
-                    HeroFoot(scene)
-                }
-                Column(
-                    Modifier.fillMaxWidth().padding(start = MASTHEAD_INSET, top = top + 10.dp, end = MASTHEAD_INSET),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    FirstOpenMasthead(scene)
-                    StepPing(scene, rise = -PING_TRAVEL)
-                }
-            }
-        }.map { it.measure(constraints) }
-        layout(constraints.maxWidth, constraints.maxHeight) { placeables.forEach { it.place(0, 0) } }
+    Box(
+        modifier
+            .background(PeekTheme.colors.background)
+            .padding(start = MASTHEAD_INSET, top = top + 10.dp, end = MASTHEAD_INSET),
+    ) {
+        FirstOpenMasthead(scene)
     }
 }
 
@@ -630,24 +585,8 @@ private fun HeroFoot(scene: FirstOpenScene, probe: Boolean = false) {
  * doesn't grow.
  */
 internal data class FirstOpenHeroLayout(val top: Dp, val masthead: Dp, val foot: Dp) {
-    /** The highest Pip goes, under the masthead and its alert, from the picture's top. */
-    val ceiling: Dp get() = top + 10.dp + masthead + 12.dp + 26.dp
-
-    /** The route's top, from the picture's. */
-    val routeTop: Dp get() = maxOf(top + 112.dp, ceiling + 16.dp)
-
-    /** The route's room over the picture's bottom. */
-    val routeBottom: Dp get() = maxOf(128.dp, foot + 10.dp)
-
-    /** Pip's floor's height over the picture's bottom. */
-    val pipRoom: Dp get() = maxOf(118.dp, foot)
-
-    /** The picture's height where the screen leaves it [fits]: that, or taller once its words outgrow the usual insets. */
-    fun height(fits: Dp): Dp {
-        val usual = fits - top - 112.dp - 128.dp
-        val outgrown = routeTop > top + 112.dp || routeBottom > 128.dp
-        return maxOf(fits, routeTop + (if (outgrown) maxOf(usual, LEAST_ROOM) else usual) + routeBottom)
-    }
+    /** A quiet brand header; no promotional parcel, map or animated illustration. */
+    fun height(fits: Dp): Dp = maxOf(112.dp, top + 10.dp + masthead + 22.dp)
 }
 
 /** [FirstOpenHeroLayout] for a picture [width] pixels wide under [top]: its masthead and its foot measured as drawn. */
@@ -656,8 +595,7 @@ private fun SubcomposeMeasureScope.heroLayout(scene: FirstOpenScene, top: Dp, wi
         subcompose("hero-$slot") { Box(Modifier.clearAndSetSemantics {}) { content() } }
             .maxOfOrNull { it.measure(Constraints(maxWidth = within.coerceAtLeast(0))).height } ?: 0
     val masthead = height("masthead", width - (MASTHEAD_INSET * 2).roundToPx()) { FirstOpenMasthead(scene) }
-    val foot = height("foot", width) { HeroFoot(scene, probe = true) }
-    return FirstOpenHeroLayout(top, masthead.toDp(), foot.toDp())
+    return FirstOpenHeroLayout(top, masthead.toDp(), 0.dp)
 }
 
 /** Told where the picture's route and Pip stand: the tests check they keep clear of its words. */
@@ -810,7 +748,6 @@ private fun FirstOpenMasthead(scene: FirstOpenScene, modifier: Modifier = Modifi
     val type = PeekTheme.type
     val source = scene.state.source
     Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        PeekLockup(Modifier.takesTaps())
         Spacer(Modifier.weight(1f).widthIn(min = 8.dp))
         FirstOpenSettings(scene)
         Spacer(Modifier.width(8.dp))

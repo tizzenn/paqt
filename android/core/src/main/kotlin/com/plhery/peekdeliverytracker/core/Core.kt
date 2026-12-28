@@ -130,11 +130,11 @@ data class AppConfiguration(
         fun linkHosts(list: String): List<String> =
             list.lowercase().split(' ', ',').filter { it.isNotEmpty() && hostName.containsMatchIn(it) }
 
-        /** A mail to Peek. Its subject names the version it is about, and nothing else goes with it. */
+        /** A new issue in Paqt's tracker. Its title names the version it is about, and nothing else goes with it. */
         fun feedbackUrl(version: String): String {
-            val mail = UrlComponents.parse("mailto:hello@peektracker.com")!!
-            mail.queryItems = listOf(UrlComponents.QueryItem("subject", "Peek $version feedback"))
-            return mail.url!!
+            val issue = UrlComponents.parse("https://github.com/tizzenn/paqt/issues/new")!!
+            issue.queryItems = listOf(UrlComponents.QueryItem("title", "Paqt $version feedback"))
+            return issue.url!!
         }
     }
 }
@@ -264,8 +264,8 @@ enum class SwipeAction(val code: String) {
  */
 class Localizer(
     language: AppLanguage,
-    /** Where the copy names the device, a variant such as `ipad` replaces the key when it has one. */
-    private val variant: String? = null,
+    /** Where the copy names the device: Android by default; `iphone` and `ipad` preserve the upstream iOS wording. */
+    private val variant: String? = "android",
     /** The clock chosen in Settings, and whether the phone's runs to 24 hours, which Automatic follows. */
     clockPreference: ClockPreference = ClockPreference.Automatic,
     systemUses24HourTime: Boolean = true,
@@ -395,6 +395,10 @@ class Localizer(
         val selectedKey = if (category != "other" && messages[canonical(pluralKey)] != null) pluralKey else variantKey
         var result = messages[canonical(selectedKey)] ?: dictionaries["en"]?.get(canonical(selectedKey)) ?: variantKey
         if (language.rawValue == "fr") result = frenchElided(result, variables)
+        // The shared dictionary also serves Peek's website and other platforms. Android's fork has its own public
+        // identity, but the original email-forwarding address and third-party connector instructions remain upstream.
+        val keepsUpstreamName = key.startsWith("inbox.") || key.startsWith("assistants.setup.") || key == "assistants.address"
+        if (variant == "android" && !keepsUpstreamName) result = result.replace("Peek", "Paqt")
         for ((name, value) in variables) {
             result = result.replace("{{$name}}", description(value))
         }

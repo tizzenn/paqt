@@ -1,13 +1,12 @@
 #!/usr/bin/env bash
-# Puts a version's APK, the Google-free fdroid build signed with Peek's upload key, in Peek's F-Droid repository and on
-# GitHub Releases, and tags the commit it was built from for F-Droid's own catalog. Play's own copy doesn't go there: Play
-# protects the copies it signs, and they refuse to open on a phone without the Play Store.
+# Publishes the sole maintained Android build, signed with PAQT's own release key, in PAQT's F-Droid repository and on
+# GitHub Releases, and tags the commit it was built from for F-Droid's catalog.
 #
 #   scripts/publish-fdroid.sh <fdroid.apk> <commit> [notes.md]
 #
 # <fdroid.apk> is `./gradlew :app:assembleFdroidRelease -Ppeek.releaseXcconfig=fdroid/release.xcconfig
 # -Ppeek.uploadProperties=<upload.properties>` from a clean checkout of <commit>, the commit the release was built from,
-# which its GitHub release, android-<versionName>-<versionCode>, names. PEEK_FDROID_DIR names the repository's folder on
+# which its GitHub release, android-<versionName>-<versionCode>, names. PAQT_FDROID_DIR names the repository's folder on
 # this Mac, made by `fdroid init`, whose config.yml and key stay outside every git tree. The repository keeps the newest
 # version alone; the older ones stay on GitHub Releases, and an older version is refused once a newer one is there.
 set -euo pipefail
@@ -15,22 +14,21 @@ set -euo pipefail
 apk=$1
 commit=$2
 notes=${3:-}
-dir=${PEEK_FDROID_DIR:?PEEK_FDROID_DIR names the F-Droid repository folder}
+dir=${PAQT_FDROID_DIR:?PAQT_FDROID_DIR names the F-Droid repository folder}
 sdk=${ANDROID_HOME:?ANDROID_HOME names the Android SDK}
 android=$(cd "$(dirname "$0")/.." && pwd)
 tools=$(find "$sdk/build-tools" -mindepth 1 -maxdepth 1 | sort -V | tail -1)
-app=com.plhery.peekdeliverytracker
-github=plhery/peek-delivery-tracker
-# The certificate of Peek's upload key, which signs the builds sent to Google Play too; Play re-signs its own copies.
-upload=f433cbf03c68766d1e6b321d1020e8fee51f75780b56c0393ff7420f93103f73
-# The APK installed from Google Play or from this repository before 1.1.19 (13) is signed by Google Play, so it has to go
-# before this one goes on.
-uninstall="If you installed Peek 1.1.18 or earlier from GitHub or Peek's F-Droid repository, or Peek from Google Play, uninstall it first: this copy is signed with a different key."
+app=com.tizzenn.paqt
+github=tizzenn/paqt
+# PAQT has its own release key; never reuse the upstream project's signing identity.
+upload=${PAQT_FDROID_UPLOAD_CERT_SHA256:?Set PAQT_FDROID_UPLOAD_CERT_SHA256 to PAQT release certificate SHA-256}
+icon=${PAQT_FDROID_ICON:?Set PAQT_FDROID_ICON to the PAQT 512px PNG icon}
+[ -f "$icon" ] || { echo "PAQT F-Droid icon not found: $icon" >&2; exit 1; }
 
 certs=$("$tools/apksigner" verify --print-certs "$apk" 2>/dev/null) || certs=
 digests=$(sed -n 's/.*certificate SHA-256 digest: //p' <<<"$certs" | sort -u)
 if [ "$digests" != "$upload" ]; then
-  echo "$apk is not signed with Peek's upload key alone" >&2
+  echo "$apk is not signed with PAQT's release key alone" >&2
   exit 1
 fi
 # The fdroid flavor carries no Google library (no Firebase, Play services, ML Kit or Play Core) and no Sentry.
@@ -44,7 +42,7 @@ package=${badging%%$'\n'*}
 code=$(sed -n "s/^package: name='$app' versionCode='\([0-9]*\)'.*/\1/p" <<<"$package")
 name=$(sed -n "s/.* versionName='\([^']*\)'.*/\1/p" <<<"$package")
 if [ -z "$code" ] || [ -z "$name" ]; then
-  echo "$apk is not $app" >&2
+  echo "$apk is not the PAQT package $app" >&2
   exit 1
 fi
 # Re-running an interrupted older version would put it in place of the newer one.
@@ -61,7 +59,7 @@ target=$(git -C "$android" rev-parse --verify "$commit^{commit}")
 tag="android-$name-$code"
 
 release=$(mktemp -d)
-printf 'Peek for Android %s (%s) is built from https://github.com/%s/tree/%s\n' "$name" "$code" "$github" "$target" > "$release/README.md"
+printf 'PAQT for Android %s (%s) is built from https://github.com/%s/tree/%s\n' "$name" "$code" "$github" "$target" > "$release/README.md"
 git -C "$release" init -q -b release
 remote="https://github.com/$github.git"
 ref="refs/tags/$tag"
@@ -74,10 +72,10 @@ if [ -n "$existing" ]; then
   fi
 fi
 
-# The index, signed with the repository's key. Peek's icon is the repository's and the app's.
+# The index, signed with the repository's key, uses PAQT's own icon.
 mkdir -p "$dir/metadata/$app/en-US" "$dir/older" "$dir/config"
-cp "$android/../public/icons/icon-512.png" "$dir/icon.png"
-cp "$android/../public/icons/icon-512.png" "$dir/metadata/$app/en-US/icon.png"
+cp "$icon" "$dir/icon.png"
+cp "$icon" "$dir/metadata/$app/en-US/icon.png"
 find "$dir/repo" -maxdepth 1 -name "${app}_*.apk" ! -name "${app}_$code.apk" -exec mv {} "$dir/older/" \;
 cp "$apk" "$dir/repo/${app}_$code.apk"
 cp "$android/fdroid/$app.yml" "$dir/metadata/$app.yml"
@@ -90,10 +88,10 @@ address="https://raw.githubusercontent.com/$github/fdroid/repo?fingerprint=$fing
 # this Mac's paths, stay out.
 site=$(mktemp -d)
 cp -R "$dir/repo" "$site/repo"
-printf '# Peek for F-Droid\n\nAdd this repository in F-Droid: %s\n' "$address" > "$site/README.md"
+printf '# PAQT for F-Droid\n\nAdd this repository in F-Droid: %s\n' "$address" > "$site/README.md"
 git -C "$site" init -q -b fdroid
 git -C "$site" add README.md repo ':!repo/status'
-git -C "$site" commit -q -m "Peek $name ($code)"
+git -C "$site" commit -q -m "PAQT $name ($code)"
 git -C "$site" -c credential.helper= -c 'credential.helper=!gh auth git-credential' \
   push -q --force "https://github.com/$github.git" fdroid:refs/heads/fdroid
 
@@ -102,11 +100,11 @@ git -C "$site" -c credential.helper= -c 'credential.helper=!gh auth git-credenti
 # already stays as it is.
 if [ -z "$existing" ]; then
   git -C "$release" add README.md
-  git -C "$release" commit -q -m "Peek for Android $name ($code)"
+  git -C "$release" commit -q -m "PAQT for Android $name ($code)"
   git -C "$release" -c credential.helper= -c 'credential.helper=!gh auth git-credential' \
     push -q "$remote" "HEAD:$ref"
 fi
-asset="peek-$name-$code.apk"
+asset="paqt-$name-$code.apk"
 cp "$apk" "$site/$asset"
 if assets=$(gh release view "$tag" --repo "$github" --json assets --jq '.assets[] | select(.state == "uploaded") | .name'); then
   if ! grep -Fxq "$asset" <<<"$assets"; then
@@ -114,14 +112,13 @@ if assets=$(gh release view "$tag" --repo "$github" --json assets --jq '.assets[
   fi
 else
   {
-    printf 'Peek for Android %s (%s), built from %s without Google'"'"'s libraries and signed with Peek'"'"'s own key.\n\n' \
+    printf 'PAQT for Android %s (%s), built from %s without Google'"'"'s libraries and signed with PAQT'"'"'s own key.\n\n' \
       "$name" "$code" "$target"
-    printf '%s\n\n' "$uninstall"
-    printf 'In F-Droid, add the repository %s\n' "$address"
+        printf 'In F-Droid, add the repository %s\n' "$address"
     if [ -n "$notes" ]; then printf '\n'; cat "$notes"; fi
   } > "$site/notes.md"
-  gh release create "$tag" "$site/peek-$name-$code.apk" --repo "$github" --verify-tag --latest \
-    --title "Peek for Android $name ($code)" --notes-file "$site/notes.md"
+  gh release create "$tag" "$site/paqt-$name-$code.apk" --repo "$github" --verify-tag --latest \
+    --title "PAQT for Android $name ($code)" --notes-file "$site/notes.md"
 fi
 
 # F-Droid's own catalog (https://gitlab.com/fdroid/fdroiddata) builds the release's commit from source and finds it by

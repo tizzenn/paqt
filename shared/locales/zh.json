@@ -367,6 +367,7 @@
   "friends.you": "你",
   "landing.mine": "我的包裹",
   "landing.pill.carriers": "5500+ 家快递公司",
+  "landing.pending.title": "待收货的包裹",
   "landing.lead": "粘贴运单号、快递公司链接或整封发货邮件即可。无需注册账号。",
   "landing.pasteAndTrack": "粘贴并跟踪",
   "landing.sample.email": "你的订单已发货！运单号：{{number}}",

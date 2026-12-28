@@ -4,7 +4,7 @@ description: Śledzenie przesyłki Allegro (Allegro Delivery, One Box, DPD, InPo
 slug: sledzenie-przesylki-allegro
 picture: Paczka w otwartej skrytce One Box, telefon z zamówieniem i Pip, który biegnie ją odebrać.
 published: 2026-10-17
-updated: 2026-11-27
+updated: 2026-12-28
 ---
 
 Śledzenie przesyłki Allegro – w tym Allegro Delivery, Allegro One Box, DPD, InPost, DHL, ORLEN Paczki i Poczty Polskiej – znajdziesz w zakładce „Moje przesyłki” oraz w szczegółach zakupu w „Moich zakupach”, razem z numerem i nazwą przewoźnika. W programie Allegro Delivery (obejmującym m.in. One Box, One Punkt, DPD, DHL i ORLEN Paczkę) za proces dostawy odpowiada Allegro. Gdy paczka nie dociera, piszesz do sprzedającego, zgłaszasz problem z zakupem, a jeśli to nie pomoże, Allegro może oddać ci pieniądze w ramach Allegro Ochrony Kupujących.
@@ -98,7 +98,7 @@ Przy płatności przy odbiorze dopłacasz 4,99 zł za pobranie. W Magazynie Alle
 
 Kiedy paczka przyjdzie, mówi przewidywany czas dostawy. Allegro pokazuje go na przykład jako „dostawa jutro” albo „dostawa pojutrze”. Przy ofertach z wysyłką dłuższą niż 3 dni widzisz przedział dat, konkretną datę albo liczbę dni.
 
-W Allegro Delivery Allegro One Punkt i One Box oferują dostawę jutro, a u wybranych sprzedających jest też Allegro One Box z dostawą dzisiaj: taką paczkę odbierasz z One Boxa tego samego dnia między 16:00 a 22:00. Przy większości metod z dostawą jutro zamówienie z Magazynu Allegro złożone i opłacone w dzień roboczy do 20:00 trafia do kuriera jeszcze tego samego dnia. W dni robocze od 9 listopada do 23 grudnia 2026 przy Allegro One Kurier wystarczy opłacić zamówienie z Magazynu Allegro do 23:59, żeby wyjechało jeszcze tej nocy; gdy zamówień jest bardzo dużo, Allegro może na jakiś czas skrócić ten termin do 20:00.
+W Allegro Delivery Allegro One Punkt i One Box oferują dostawę jutro, a u wybranych sprzedających jest też Allegro One Box z dostawą dzisiaj: taką paczkę odbierasz z One Boxa tego samego dnia między 16:00 a 22:00. Przy większości metod z dostawą jutro zamówienie z Magazynu Allegro złożone i opłacone w dzień roboczy do 20:00 trafia do kuriera jeszcze tego samego dnia.
 
 ## Paczka z Allegro nie dotarła albo jest „doręczona”, a jej nie ma: co robić?
 

@@ -2,6 +2,8 @@ package com.plhery.peekdeliverytracker.ui.deliveries
 
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -34,17 +36,16 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.plhery.peekdeliverytracker.core.CarrierVisualIdentity
-import com.plhery.peekdeliverytracker.core.EdgeInsets
 import com.plhery.peekdeliverytracker.core.ParcelCheck
 import com.plhery.peekdeliverytracker.core.api.Parcel
 import com.plhery.peekdeliverytracker.core.badgeShop
 import com.plhery.peekdeliverytracker.core.currentStage
 import com.plhery.peekdeliverytracker.core.deliveringCarrier
 import com.plhery.peekdeliverytracker.core.deliveryLineKey
-import com.plhery.peekdeliverytracker.core.hasMappedPlace
 import com.plhery.peekdeliverytracker.core.parcelPeekAiDoubt
 import com.plhery.peekdeliverytracker.core.parcelPeekAiWords
 import com.plhery.peekdeliverytracker.core.pickupPlace
@@ -56,13 +57,6 @@ import com.plhery.peekdeliverytracker.ui.LocalNow
 import com.plhery.peekdeliverytracker.ui.LocalUse24HourTime
 import com.plhery.peekdeliverytracker.ui.draw.CarrierFleetMark
 import com.plhery.peekdeliverytracker.ui.draw.ContinuousRoundedShape
-import com.plhery.peekdeliverytracker.ui.draw.DeliveryPostageStamp
-import com.plhery.peekdeliverytracker.ui.draw.UnevenContinuousRoundedShape
-import com.plhery.peekdeliverytracker.ui.draw.experimentalSurface
-import com.plhery.peekdeliverytracker.ui.draw.litEdge
-import com.plhery.peekdeliverytracker.ui.map.RouteEngraving
-import com.plhery.peekdeliverytracker.ui.map.rememberParcelRoute
-import com.plhery.peekdeliverytracker.ui.map.rememberWorldAtlas
 import com.plhery.peekdeliverytracker.ui.symbols.PeekSymbol
 import com.plhery.peekdeliverytracker.ui.theme.CappedDynamicTypeSize
 import com.plhery.peekdeliverytracker.ui.theme.DynamicTypeSize
@@ -128,8 +122,6 @@ fun NextDeliveryPass(
     val colors = PeekTheme.colors
     val type = PeekTheme.type
     val reduceMotion = PeekTheme.reduceMotion
-    // Scans with places are drawn as a route across the top of the card, as on the opened parcel.
-    val placed = parcel.hasMappedPlace
 
     // Kept while the card is scrolled out of the list, which saves it under the card's key: it fades in and its stamp
     // settles once, as the iPhone's lazy list keeps a card's state.
@@ -178,8 +170,8 @@ fun NextDeliveryPass(
         localizer.text("attention.carrier_outage", mapOf("carrier" to identities.displayName(it.carrier, language)))
     }
     val flag = outage ?: if (parcel.updateFailed) localizer.text("attention.sync_error") else null
-    val ink = colors.resolve(identity.ink)
-    val atlas = rememberWorldAtlas(wanted = placed)
+    val ink = colors.ink
+    val shape = ContinuousRoundedShape(Radii.card)
 
     Box(
         modifier
@@ -197,8 +189,8 @@ fun NextDeliveryPass(
                 selected = selected,
                 onOpen = onOpen,
                 onLongClick = onLongClick,
-                cornerRadius = Radii.nextUp,
-                shadow = swipeAction == null,
+                cornerRadius = Radii.card,
+                shadow = false,
                 actions = listOfNotNull(swipeAction),
                 onTap = onTap,
                 interactionSource = LocalCardInteractions.current,
@@ -210,28 +202,16 @@ fun NextDeliveryPass(
             }
             // A card the list can swipe is cut to its corners there, which takes its surface's shadow: the swipe's own
             // replaces it, in the same colours (`cardButton`).
-            .experimentalSurface(fill = colors.resolve(identity.surface), cornerRadius = Radii.nextUp, shadow = decorative)
-            .litEdge(ContinuousRoundedShape(Radii.nextUp))
+            .clip(shape)
+            .background(colors.paper, shape)
+            .border(1.dp, colors.separator, shape)
             .fillMaxWidth(),
     ) {
-        if (placed && atlas != null) {
-            // The card is one tap target, so the drawing takes no touches of its own.
-            RouteEngraving(
-                atlas = atlas, route = rememberParcelRoute(parcel, atlas, language), stage = parcel.currentStage,
-                identity = identity, language = language,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(160.dp)
-                    .clip(UnevenContinuousRoundedShape(topLeading = Radii.nextUp, topTrailing = Radii.nextUp)),
-                insets = EdgeInsets(top = 40.0, leading = 16.0, bottom = 28.0, trailing = 16.0), floor = 140.0, peek = false,
-                entrance = if (reduceMotion) null else Motion.easeOut(0.5),
-            )
-        }
         Column(
             Modifier
                 .fillMaxWidth()
-                .heightIn(min = 166.dp)
-                .padding(18.dp),
+                .heightIn(min = 124.dp)
+                .padding(horizontal = 16.dp, vertical = 14.dp),
             verticalArrangement = Arrangement.Center,
         ) {
             NextUpHeader(
@@ -239,10 +219,10 @@ fun NextDeliveryPass(
                 badge = shop?.let { { ShopBadge(it.name) } },
                 // A parcel that has arrived is nobody's next: the words keep their room and go. They keep to the top
                 // of the card, clear of the route drawn below them.
-                nextUp = { NextUpWords(nextUp, identity, language.locale, map = placed, Modifier.graphicsLayer { alpha = nextUpOpacity.value }) },
+                nextUp = { NextUpWords(nextUp, identity, language.locale, map = false, Modifier.graphicsLayer { alpha = nextUpOpacity.value }) },
             )
             Row(
-                Modifier.padding(top = if (placed) 101.dp else 19.dp, bottom = 15.dp),
+                Modifier.padding(top = 14.dp, bottom = 10.dp),
                 horizontalArrangement = Arrangement.spacedBy(16.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -258,7 +238,6 @@ fun NextDeliveryPass(
                     )
                     if (noteHit != null) NoteMatchLine(noteHit)
                 }
-                DeliveryPostageStamp(parcel, identity, appeared = appeared || decorative)
             }
             CardShopLine(stopped)
             if (notice != null) Text(notice, color = colors.secondaryText, style = type.caption.sfLines())
@@ -290,7 +269,7 @@ fun NextDeliveryPass(
             )
             if (flag != null) ParcelFlag(flag, "arrow.clockwise", Modifier.padding(top = 8.dp), calm = outage != null)
         }
-        SelectedCardRing(selected, Radii.nextUp, Modifier.matchParentSize())
+        SelectedCardRing(selected, Radii.card, Modifier.matchParentSize())
     }
 }
 

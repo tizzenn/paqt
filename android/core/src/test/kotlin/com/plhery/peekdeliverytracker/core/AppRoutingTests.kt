@@ -301,7 +301,7 @@ class AppRoutingTests {
     /** The version the app was built as is the app's to read (`AppConfiguration.version`). */
     @Test
     fun aMailToPeekNamesTheVersionAndNothingElse() {
-        assertEquals("mailto:hello@peektracker.com?subject=Peek%201.0.2%20feedback", AppConfiguration.feedbackUrl("1.0.2"))
+        assertEquals("https://github.com/tizzenn/paqt/issues/new?title=Paqt%201.0.2%20feedback", AppConfiguration.feedbackUrl("1.0.2"))
     }
 
     @Test

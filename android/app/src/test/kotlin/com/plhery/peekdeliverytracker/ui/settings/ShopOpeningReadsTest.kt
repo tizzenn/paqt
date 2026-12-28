@@ -379,7 +379,7 @@ class ShopOpeningReadsTest {
         assertEquals(listOf(CARRIER_NUMBER, AMAZON_NUMBER), source.additions.map { it.trackingNumber })
         assertEquals(List<String?>(3) { "amazon.fr" }, counted("shop-import-auto-add"))
 
-        assertEquals("Peek added 3 parcels from Amazon", words(LIST_SHOP_FOUND))
+        assertEquals("Paqt added 3 parcels from Amazon", words(LIST_SHOP_FOUND))
         assertEquals(listOf<String?>("amazon"), counted("shop-import-added-shown"))
         assertTrue(counted("shop-import-found-shown").isEmpty())
 
@@ -464,7 +464,7 @@ class ShopOpeningReadsTest {
         assertEquals(shopProfile(GUEST_SHOP_OWNER, "amazon.fr"), page.profile)
         assertEquals(listOf("amazon.fr" to ShopReadResultRequestOutcome.Read), source.shopImportFake.results)
         assertNotNull(ShopConnections(defaults).connections(GUEST_SHOP_OWNER).single().read)
-        assertEquals("Peek added 3 parcels from Amazon", words(LIST_SHOP_FOUND))
+        assertEquals("Paqt added 3 parcels from Amazon", words(LIST_SHOP_FOUND))
         assertEquals(listOf<String?>("amazon"), counted("shop-import-added-shown"))
         assertEquals(3, ShopImports(defaults).of(GUEST_SHOP_OWNER, "amazon.fr").size)
 

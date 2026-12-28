@@ -1,0 +1,62 @@
+name: Paqt APK
+
+# Builds an installable release APK and keeps it as the run's artifact "paqt-apk".
+# Signing: set the secrets PAQT_KEYSTORE_BASE64 (the .jks in base64, key alias "paqt") and
+# PAQT_KEYSTORE_PASSWORD so that each APK updates the one before. Without them a temporary key
+# is made, and the app must be uninstalled before installing a later build.
+on:
+  workflow_dispatch:
+  push:
+    branches: [paqt/identity-foundation]
+
+permissions:
+  contents: read
+
+jobs:
+  apk:
+    name: Build APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7
+        with:
+          node-version: 26
+          cache: npm
+      - run: npm ci
+      - run: npm run ios:resources
+      - uses: actions/setup-java@b843ebf9b913146b38da2eaa7aeddf76074ae1ad # v6
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6
+        with:
+          cache-provider: basic
+      - name: Prepare the signing key
+        env:
+          KEYSTORE: ${{ secrets.PAQT_KEYSTORE_BASE64 }}
+          PASSWORD: ${{ secrets.PAQT_KEYSTORE_PASSWORD }}
+        run: |
+          dir="$RUNNER_TEMP/signing"
+          mkdir -p "$dir"
+          if [ -n "$KEYSTORE" ] && [ -n "$PASSWORD" ]; then
+            base64 -d <<< "$KEYSTORE" > "$dir/paqt.jks"
+          else
+            echo "::warning::No signing secrets: this APK is signed with a temporary key."
+            PASSWORD=$(openssl rand -hex 16)
+            keytool -genkeypair -keystore "$dir/paqt.jks" -alias paqt -keyalg RSA -keysize 3072 -validity 10000 \
+              -storepass "$PASSWORD" -keypass "$PASSWORD" -dname "CN=Paqt test build"
+          fi
+          printf 'storeFile=paqt.jks\nstorePassword=%s\nkeyAlias=paqt\nkeyPassword=%s\n' "$PASSWORD" "$PASSWORD" > "$dir/signing.properties"
+      - name: Build
+        working-directory: android
+        run: >-
+          ./gradlew :app:assembleFdroidRelease
+          -Ppeek.releaseXcconfig=fdroid/release.xcconfig
+          "-Ppaqt.signingProperties=$RUNNER_TEMP/signing/signing.properties"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: paqt-apk
+          path: android/app/build/outputs/apk/fdroid/release/app-fdroid-release.apk
+          if-no-files-found: error
+          retention-days: 30

@@ -241,7 +241,7 @@ class AppContainer(
         version = BuildConfig.VERSION_NAME,
         store = Device.store,
         preferredLanguages = Device::systemLanguages,
-        collects = !Device.isEmulator,
+        collects = !Device.isEmulator && Store.collectsAnalytics,
         catalog = AnalyticsCatalog.bundled,
         // Read once a sighting goes, after start: the parcels are made by then.
         deviceParcels = { parcels.followedHere },

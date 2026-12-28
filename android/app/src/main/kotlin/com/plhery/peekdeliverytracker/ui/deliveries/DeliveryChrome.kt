@@ -146,7 +146,6 @@ import com.plhery.peekdeliverytracker.ui.WindowShortcutsEffect
 import com.plhery.peekdeliverytracker.ui.readFirst
 import com.plhery.peekdeliverytracker.ui.draw.CapsuleShape
 import com.plhery.peekdeliverytracker.ui.draw.ContinuousRoundedShape
-import com.plhery.peekdeliverytracker.ui.draw.PeekMark
 import com.plhery.peekdeliverytracker.ui.symbols.PeekSymbol
 import com.plhery.peekdeliverytracker.ui.symbols.SymbolRenderingMode
 import com.plhery.peekdeliverytracker.ui.tabs.LocalTabBarPadding
@@ -211,39 +210,28 @@ internal fun ListToolbar(
     modifier: Modifier = Modifier,
 ) {
     val title = localized("native.deliveries")
+    val colors = PeekTheme.colors
     Box(modifier.readFirst().fillMaxWidth().padding(top = rowTop).height(ROW_HEIGHT)) {
-        // The mark stands on its own, not on a control's glass.
-        PeekMark(
-            30.dp,
-            Modifier.align(Alignment.CenterStart).offset(x = start + if (sideBySide) 17.dp else 27.dp).givingWayToPageBar(state.zoom).clearAndSetSemantics {},
+        Text(
+            title,
+            Modifier
+                .align(Alignment.CenterStart)
+                .padding(start = start + 18.dp, end = end + if (sideBySide) 18.dp else 104.dp)
+                .fadingUnderZoom(state.zoom)
+                .semantics { heading() },
+            color = colors.ink,
+            style = PeekTheme.type.style(IosTextStyle.Title2, FontWeight.SemiBold),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
         )
-        // Centred on the bar, clear of its items on either side, at the default text size whatever the reader's, as
-        // UIKit's inline title stands.
-        val clear = if (sideBySide) 56.dp else 128.dp
-        ProvideDynamicTypeSize(DynamicTypeSize.Large) {
-            Text(
-                title,
-                Modifier.align(Alignment.Center).padding(start = start + clear, end = end + clear).fadingUnderZoom(state.zoom).semantics { heading() },
-                color = PeekTheme.colors.label,
-                style = PeekTheme.type.headline,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
         if (!sideBySide) {
-            GlassSurface(
-                CapsuleShape,
-                Modifier.align(Alignment.CenterStart).offset(x = start + ADD_X).givingWayToPageBar(state.zoom).size(ADD_GLASS_WIDTH, ROW_HEIGHT),
-                backdrop,
+            Row(
+                Modifier.align(Alignment.CenterEnd).padding(end = end + 12.dp),
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                AddButton(state, Modifier.align(Alignment.Center))
-            }
-            GlassSurface(
-                CapsuleShape,
-                Modifier.align(Alignment.CenterEnd).offset(x = -(end + ACCOUNT_MARGIN)).givingWayToPageBar(state.zoom).size(ACCOUNT_GLASS_WIDTH, ROW_HEIGHT),
-                backdrop,
-            ) {
-                AccountButton(state, Modifier.align(Alignment.Center))
+                AddButton(state, Modifier)
+                AccountButton(state, Modifier)
             }
         }
     }
@@ -299,13 +287,14 @@ private fun AddButton(state: DeliveriesState, modifier: Modifier) {
             .accessibilityFocus(focus)
             .parcelDrop(state)
             .button(interactionSource = null, indication = PressStyle.tactile(0.94f)) { state.add(focus) }
+            .background(PeekTheme.colors.accent, CircleShape)
             .semantics {
                 contentDescription = label
                 role = Role.Button
             },
         contentAlignment = Alignment.Center,
     ) {
-        PeekSymbol("plus", font = PeekTheme.type.fixed(17f, FontWeight.SemiBold), tint = PeekTheme.colors.ink)
+        PeekSymbol("plus", font = PeekTheme.type.fixed(17f, FontWeight.SemiBold), tint = PeekTheme.colors.onAccent)
     }
 }
 
@@ -953,7 +942,6 @@ internal fun DeliveriesFoot(homePageUrl: String, privacyUrl: String) {
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            PeekMark(18.dp)
             Text("$title · $tagline", Modifier.weight(1f, fill = false), color = colors.secondaryText, style = font, textAlign = TextAlign.Center)
         }
         val links = @Composable {
