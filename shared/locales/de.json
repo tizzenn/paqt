@@ -367,6 +367,7 @@
   "friends.you": "Du",
   "landing.mine": "Meine Sendungen",
   "landing.pill.carriers": "5500+ Paketdienste",
+  "landing.pending.title": "Unsere ausstehenden Sendungen",
   "landing.lead": "Füge eine Sendungsnummer, einen Link vom Paketdienst oder eine ganze Versandmail ein. Kein Konto nötig.",
   "landing.pasteAndTrack": "Einfügen und verfolgen",
   "landing.sample.email": "Deine Bestellung ist unterwegs! Verfolge sie: {{number}}",
