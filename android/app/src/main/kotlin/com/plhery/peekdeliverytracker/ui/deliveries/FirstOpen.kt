@@ -547,47 +547,35 @@ private fun FirstOpenSpread(scene: FirstOpenScene, insets: Safe, screen: Dp, bes
 @Composable
 private fun FirstOpenHero(scene: FirstOpenScene, top: Dp, height: Dp, beside: Boolean, modifier: Modifier) {
     val colors = PeekTheme.colors
-    val identity = scene.identity
+    val type = PeekTheme.type
     val shape = if (beside) {
         UnevenContinuousRoundedShape(bottomTrailing = Radii.heroBottom, topTrailing = Radii.heroBottom)
     } else {
         UnevenContinuousRoundedShape(bottomLeading = Radii.heroBottom, bottomTrailing = Radii.heroBottom)
     }
     val label = localized("landing.pip.open")
-    val told = LocalFirstOpenHero.current
-    SubcomposeLayout(modifier) { constraints ->
-        val geometry = heroLayout(scene, top, constraints.maxWidth)
-        told?.invoke(geometry)
-        val placeables = subcompose("hero") {
-            Box(Modifier.fillMaxSize()) {
-                Box(
-                    Modifier
-                        .fillMaxSize()
-                        .samplePicture(scene, label, shape)
-                        .clip(shape)
-                        .background(colors.resolve(identity.surface)),
-                    contentAlignment = Alignment.BottomStart,
-                ) {
-                    Box(Modifier.fillMaxSize().clearAndSetSemantics {}) {
-                        SampleRoute(
-                            scene,
-                            EdgeInsets(top = geometry.routeTop.value.toDouble(), leading = 88.0, bottom = geometry.routeBottom.value.toDouble(), trailing = 54.0),
-                            ceiling = geometry.ceiling.value.toDouble(),
-                            floor = (height - geometry.pipRoom).value.toDouble(),
-                        )
-                    }
-                    HeroFoot(scene)
-                }
-                Column(
-                    Modifier.fillMaxWidth().padding(start = MASTHEAD_INSET, top = top + 10.dp, end = MASTHEAD_INSET),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    FirstOpenMasthead(scene)
-                    StepPing(scene, rise = -PING_TRAVEL)
-                }
-            }
-        }.map { it.measure(constraints) }
-        layout(constraints.maxWidth, constraints.maxHeight) { placeables.forEach { it.place(0, 0) } }
+    Box(
+        modifier
+            .samplePicture(scene, label, shape)
+            .clip(shape)
+            .background(colors.paper, shape)
+            .border(1.dp, colors.separator, shape),
+    ) {
+        Column(
+            Modifier
+                .fillMaxSize()
+                .padding(start = MASTHEAD_INSET, top = top + 10.dp, end = MASTHEAD_INSET, bottom = 22.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+            verticalAlignment = Alignment.Top,
+        ) {
+            FirstOpenMasthead(scene)
+            Text(
+                localized("landing.pending.title"),
+                color = colors.ink,
+                style = type.style(IosTextStyle.Title2, FontWeight.SemiBold),
+                modifier = Modifier.semantics { heading() },
+            )
+        }
     }
 }
 
@@ -630,24 +618,8 @@ private fun HeroFoot(scene: FirstOpenScene, probe: Boolean = false) {
  * doesn't grow.
  */
 internal data class FirstOpenHeroLayout(val top: Dp, val masthead: Dp, val foot: Dp) {
-    /** The highest Pip goes, under the masthead and its alert, from the picture's top. */
-    val ceiling: Dp get() = top + 10.dp + masthead + 12.dp + 26.dp
-
-    /** The route's top, from the picture's. */
-    val routeTop: Dp get() = maxOf(top + 112.dp, ceiling + 16.dp)
-
-    /** The route's room over the picture's bottom. */
-    val routeBottom: Dp get() = maxOf(128.dp, foot + 10.dp)
-
-    /** Pip's floor's height over the picture's bottom. */
-    val pipRoom: Dp get() = maxOf(118.dp, foot)
-
-    /** The picture's height where the screen leaves it [fits]: that, or taller once its words outgrow the usual insets. */
-    fun height(fits: Dp): Dp {
-        val usual = fits - top - 112.dp - 128.dp
-        val outgrown = routeTop > top + 112.dp || routeBottom > 128.dp
-        return maxOf(fits, routeTop + (if (outgrown) maxOf(usual, LEAST_ROOM) else usual) + routeBottom)
-    }
+    /** The banner contains only the brand masthead and a short heading; no sample route or animated parcel. */
+    fun height(fits: Dp): Dp = maxOf(112.dp, top + 10.dp + masthead + 16.dp + foot + 22.dp)
 }
 
 /** [FirstOpenHeroLayout] for a picture [width] pixels wide under [top]: its masthead and its foot measured as drawn. */
@@ -656,8 +628,14 @@ private fun SubcomposeMeasureScope.heroLayout(scene: FirstOpenScene, top: Dp, wi
         subcompose("hero-$slot") { Box(Modifier.clearAndSetSemantics {}) { content() } }
             .maxOfOrNull { it.measure(Constraints(maxWidth = within.coerceAtLeast(0))).height } ?: 0
     val masthead = height("masthead", width - (MASTHEAD_INSET * 2).roundToPx()) { FirstOpenMasthead(scene) }
-    val foot = height("foot", width) { HeroFoot(scene, probe = true) }
-    return FirstOpenHeroLayout(top, masthead.toDp(), foot.toDp())
+    val title = height("pending-title", width - (MASTHEAD_INSET * 2).roundToPx()) {
+        Text(
+            localized("landing.pending.title"),
+            color = PeekTheme.colors.ink,
+            style = PeekTheme.type.style(IosTextStyle.Title2, FontWeight.SemiBold),
+        )
+    }
+    return FirstOpenHeroLayout(top, masthead.toDp(), title.toDp())
 }
 
 /** Told where the picture's route and Pip stand: the tests check they keep clear of its words. */
