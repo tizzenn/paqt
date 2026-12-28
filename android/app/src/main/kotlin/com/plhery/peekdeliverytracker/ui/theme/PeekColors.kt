@@ -97,24 +97,24 @@ object SystemColors {
 /** PAQT's Android-only palette. The shared core Brand remains aligned with Peek/iOS. */
 private object PaqtBrand {
     val accent = AdaptiveColor(RgbaColor.hex("#E53935"))
-    val accentBright = AdaptiveColor(RgbaColor.hex("#F04438"))
+    val accentBright = AdaptiveColor(RgbaColor.hex("#EF5350"))
     val onAccent = AdaptiveColor(RgbaColor.hex("#FFFFFF"))
-    val ink = color("#171717", "#F5F5F5")
-    val inkSoft = color("#454545", "#D0D0D0")
-    val secondaryText = color("#5F5F5F", "#C4C4C4")
-    val cream = color("#F2EEEE", "#292424")
-    val paper = color("#FFFFFF", "#171515")
-    val raised = color("#FFFFFF", "#242020")
+    val ink = color("#212121", "#ECECEC")
+    val inkSoft = color("#454545", "#CFCFCF")
+    val secondaryText = color("#5F5F5F", "#ABABAB")
+    val cream = color("#EEEEEE", "#292929")
+    val paper = color("#FFFFFF", "#1E1E1E")
+    val raised = color("#FFFFFF", "#242424")
     val warning = color("#963E19", "#FFB184")
     val warningSoft = color("#FCE0DE", "#3A1D1B")
     val yellowSoft = color("#FCE8E7", "#3A2020")
-    val background = color("#F7F5F5", "#101010")
-    val sheet = color("#F7F5F5", "#191515")
-    val sheetControl = color("#F2EEEE", "#302828")
+    val background = color("#F5F5F5", "#121212")
+    val sheet = color("#F5F5F5", "#1A1A1A")
+    val sheetControl = color("#EEEEEE", "#2C2C2C")
     val sheetButton = ink.opacity(0.07).let {
         AdaptiveColor(it.light, sheetControl.dark, it.lightHighContrast, sheetControl.darkHighContrast)
     }
-    val sheetLine = color("#4A3B3B", "#4A3B3B")
+    val sheetLine = color("#424242", "#424242")
 
     private fun color(light: String, dark: String): AdaptiveColor = Brand.color(light, dark)
 }
