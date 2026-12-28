@@ -432,7 +432,7 @@ private fun FirstOpenLayouts(scene: FirstOpenScene) {
             level != null -> with(density) {
                 FirstOpenSpread(scene, insets, screen, beside = false, level.top.toDp(), level.bottom.toDp())
             }
-            else -> FirstOpenFits(scene, insets, fits, roomy, poster = minOf(width, screen) >= 600.dp, width, screen)
+            else -> FirstOpenFits(scene, insets, fits, roomy, width, screen)
         }
     }
 }
@@ -441,7 +441,7 @@ private fun FirstOpenLayouts(scene: FirstOpenScene) {
 private data class Safe(val top: Dp, val bottom: Dp, val start: Dp, val end: Dp)
 
 /** Which of the three layouts that fit the height the first open shows. */
-private enum class FirstOpenFit { Poster, Page, Scroll }
+private enum class FirstOpenFit { Page, Scroll }
 
 /**
  * `ViewThatFits(in: .vertical)`: each layout's height as it would lay itself out with all the height it wants (the
@@ -449,7 +449,7 @@ private enum class FirstOpenFit { Poster, Page, Scroll }
  * The page's picture is `fits` tall, or as tall as its words need ([FirstOpenHeroLayout]).
  */
 @Composable
-private fun FirstOpenFits(scene: FirstOpenScene, insets: Safe, fits: Dp, roomy: Boolean, poster: Boolean, width: Dp, screen: Dp) {
+private fun FirstOpenFits(scene: FirstOpenScene, insets: Safe, fits: Dp, roomy: Boolean, width: Dp, screen: Dp) {
     SubcomposeLayout(Modifier.fillMaxSize()) { constraints ->
         val room = constraints.maxHeight - insets.bottom.roundToPx()
         // Each at the width it is drawn at: the poster across the window, keeping clear of its safe sides itself, and
@@ -459,20 +459,14 @@ private fun FirstOpenFits(scene: FirstOpenScene, insets: Safe, fits: Dp, roomy: 
         fun height(slot: FirstOpenFit, within: Constraints, content: @Composable () -> Unit): Int =
             subcompose("probe-$slot") { Box(Modifier.clearAndSetSemantics {}) { content() } }.maxOfOrNull { it.measure(within).height } ?: 0
         val heroHeight = heroLayout(scene, insets.top, between.maxWidth).height(fits)
-        val fit = when {
-            // The poster's height holds its safe bottom already.
-            false && poster && height(FirstOpenFit.Poster, window) { PosterForeground(scene, insets, width, screen, probe = true) } <= constraints.maxHeight ->
-                FirstOpenFit.Poster
-            heroHeight.roundToPx() + height(FirstOpenFit.Page, between) { FirstOpenAsk(scene, roomy, probe = true) } <= room -> FirstOpenFit.Page
-            else -> FirstOpenFit.Scroll
-        }
+        val fit = if (
+            heroHeight.roundToPx() + height(FirstOpenFit.Page, between) { FirstOpenAsk(scene, roomy, probe = true) } <= room
+        ) FirstOpenFit.Page else FirstOpenFit.Scroll
         val placeables = subcompose(fit) {
             when (fit) {
-                FirstOpenFit.Poster -> FirstOpenPoster(scene, insets, width, screen)
                 FirstOpenFit.Page -> FirstOpenPage(scene, insets, heroHeight, roomy, scrolls = false)
                 FirstOpenFit.Scroll -> FirstOpenPage(scene, insets, heroHeight, roomy, scrolls = true)
-            }
-        }.map { it.measure(Constraints.fixed(constraints.maxWidth, constraints.maxHeight)) }
+            }        }.map { it.measure(Constraints.fixed(constraints.maxWidth, constraints.maxHeight)) }
         layout(constraints.maxWidth, constraints.maxHeight) { placeables.forEach { it.place(0, 0) } }
     }
 }
